@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "generated_by": "skillcheck",
+  "skills": [
+    {
+      "skill_id": "ddprocessing.terminology-normalization",
+      "version": "0.1.0",
+      "entrypoint_name": "terminology-normalization",
+      "task_goal": "Guide the Agent through reviewable dictionary-based terminology normalization after ingestion.",
+      "lifecycle": "experimental",
+      "capabilities": [
+        "multi_step"
+      ],
+      "path": "skills\\custom\\ddprocessing\\terminology-normalization"
+    }
+  ]
+}

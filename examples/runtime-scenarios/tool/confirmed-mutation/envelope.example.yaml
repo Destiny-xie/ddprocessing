@@ -1,0 +1,24 @@
+run_id: "run-9f2a"
+attempt_id: "attempt-1"
+trace_id: "trace-88c1"
+tenant_id: "tenant-42"
+actor:
+  id: "user-7781"
+  type: "authenticated_user"
+permissions: ["billing:cancel", "billing:read"]
+requested_tool:
+  tool_id: billing.subscription.cancel
+  version: "2.1.0"
+idempotency_key: "cancel-sub-3321-once"
+deadline: "2026-06-01T10:05:00Z"
+cancellation_token: null
+confirmation:
+  confirmation_id: "cfm-5521"
+  resolved_parameters:
+    subscription_id: "sub-3321"
+    reason: "user_requested"
+  side_effect_targets: ["subscription:sub-3321"]
+  actor: "user-7781"
+  permission_scope: ["billing:cancel"]
+  expiration: "2026-06-01T10:10:00Z"
+parent_execution_id: null

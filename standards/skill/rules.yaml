@@ -1,0 +1,522 @@
+version: 1.0-integrated-v1.2
+purpose: Skill rule index; full semantics are defined only in canonical_file/canonical_section.
+rules:
+- id: SKILL-GOV-001
+  level: MUST
+  title: 规范等级
+  applies_when: gov
+  canonical_file: docs/dev-standards/skill/00-core-governance.md
+  canonical_section: SKILL-GOV-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-GOV-002
+  level: MUST
+  title: Coding Agent 权限边界
+  applies_when: gov
+  canonical_file: docs/dev-standards/skill/00-core-governance.md
+  canonical_section: SKILL-GOV-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+  - human_approval
+- id: SKILL-GOV-003
+  level: MUST
+  title: 一类事实一个权威来源
+  applies_when: gov
+  canonical_file: docs/dev-standards/skill/00-core-governance.md
+  canonical_section: SKILL-GOV-003
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-GOV-004
+  level: MUST
+  title: 生成事实不可手工维护
+  applies_when: gov
+  canonical_file: docs/dev-standards/skill/00-core-governance.md
+  canonical_section: SKILL-GOV-004
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-ID-001
+  level: MUST
+  title: 稳定 Skill ID
+  applies_when: id
+  canonical_file: docs/dev-standards/skill/00-core-governance.md
+  canonical_section: SKILL-ID-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-GOV-005
+  level: SHOULD
+  title: 公共化准入
+  applies_when: gov
+  canonical_file: docs/dev-standards/skill/00-core-governance.md
+  canonical_section: SKILL-GOV-005
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-BND-001
+  level: MUST
+  title: 单一可复用任务方法
+  applies_when: bnd
+  canonical_file: docs/dev-standards/skill/10-boundary-composition.md
+  canonical_section: SKILL-BND-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-BND-002
+  level: MUST_NOT
+  title: 业务动作必须经 Tool
+  applies_when: bnd
+  canonical_file: docs/dev-standards/skill/10-boundary-composition.md
+  canonical_section: SKILL-BND-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-BND-003
+  level: MUST_NOT
+  title: 算法不得藏在 Skill
+  applies_when: bnd
+  canonical_file: docs/dev-standards/skill/10-boundary-composition.md
+  canonical_section: SKILL-BND-003
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-BND-004
+  level: MUST
+  title: 长期流程上移 Workflow
+  applies_when: bnd
+  canonical_file: docs/dev-standards/skill/10-boundary-composition.md
+  canonical_section: SKILL-BND-004
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-BND-005
+  level: MUST_NOT
+  title: 开放式目标规划留给 Agent
+  applies_when: bnd
+  canonical_file: docs/dev-standards/skill/10-boundary-composition.md
+  canonical_section: SKILL-BND-005
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-BND-006
+  level: MUST_NOT
+  title: 代码依赖单向
+  applies_when: bnd
+  canonical_file: docs/dev-standards/skill/10-boundary-composition.md
+  canonical_section: SKILL-BND-006
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-COMP-001
+  level: MUST
+  title: 动态 Tool 选择属于 Skill
+  applies_when: comp
+  canonical_file: docs/dev-standards/skill/10-boundary-composition.md
+  canonical_section: SKILL-COMP-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-COMP-002
+  level: MUST
+  title: Tool 依赖完整声明
+  applies_when: comp
+  canonical_file: docs/dev-standards/skill/10-boundary-composition.md
+  canonical_section: SKILL-COMP-002
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-COMP-003
+  level: MUST_NOT
+  title: Skill 不绕过 Tool Runtime
+  applies_when: comp
+  canonical_file: docs/dev-standards/skill/10-boundary-composition.md
+  canonical_section: SKILL-COMP-003
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-COMP-004
+  level: MUST
+  title: Tool 不可用时显式失败或降级
+  applies_when: comp
+  canonical_file: docs/dev-standards/skill/10-boundary-composition.md
+  canonical_section: SKILL-COMP-004
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-COMP-005
+  level: MUST
+  title: 短程步骤不形成隐藏状态机
+  applies_when: comp
+  canonical_file: docs/dev-standards/skill/10-boundary-composition.md
+  canonical_section: SKILL-COMP-005
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-DIS-001
+  level: MUST
+  title: Skill Manifest first
+  applies_when: dis
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-DIS-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-DIS-002
+  level: MUST
+  title: 充分检索闭环
+  applies_when: dis
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-DIS-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-DIS-003
+  level: MUST
+  title: 固定决策枚举
+  applies_when: dis
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-DIS-003
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-CTR-001
+  level: MUST
+  title: SkillSpec 为任务契约事实源
+  applies_when: ctr
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-CTR-001
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: SKILL-TRG-001
+  level: MUST
+  title: Frontmatter description 是发现入口
+  applies_when: trg
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-TRG-001
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: SKILL-TRG-002
+  level: MUST
+  title: 正向与负向触发边界
+  applies_when: trg
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-TRG-002
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: SKILL-CTR-002
+  level: MUST
+  title: 输入上下文显式
+  applies_when: ctr
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-CTR-002
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: SKILL-OUT-001
+  level: MUST
+  title: 输出合同显式
+  applies_when: out
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-OUT-001
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: SKILL-CTX-001
+  level: MUST
+  title: SKILL.md 是控制面
+  applies_when: ctx
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-CTX-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-CTX-002
+  level: MUST
+  title: 渐进加载
+  applies_when: ctx
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-CTX-002
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-CTX-003
+  level: SHOULD
+  title: Entry point 保持紧凑
+  applies_when: ctx
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-CTX-003
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-CTX-004
+  level: SHOULD
+  title: References 保持一层可达
+  applies_when: ctx
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-CTX-004
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-CTX-005
+  level: MUST_NOT
+  title: 不复制下层合同
+  applies_when: ctx
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-CTX-005
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-CTX-006
+  level: MUST
+  title: 上下文预算是验收指标
+  applies_when: ctx
+  canonical_file: docs/dev-standards/skill/20-trigger-contract-context.md
+  canonical_section: SKILL-CTX-006
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-RES-001
+  level: MUST
+  title: Reference 只保存可复用背景
+  applies_when: res
+  canonical_file: docs/dev-standards/skill/30-resources-security.md
+  canonical_section: SKILL-RES-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-RES-002
+  level: MUST
+  title: Reference 来源与时效可判断
+  applies_when: res
+  canonical_file: docs/dev-standards/skill/30-resources-security.md
+  canonical_section: SKILL-RES-002
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-RES-003
+  level: SHOULD
+  title: Scripts 只做确定性辅助
+  applies_when: res
+  canonical_file: docs/dev-standards/skill/30-resources-security.md
+  canonical_section: SKILL-RES-003
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-RES-004
+  level: MUST
+  title: 新增脚本必须执行测试
+  applies_when: res
+  canonical_file: docs/dev-standards/skill/30-resources-security.md
+  canonical_section: SKILL-RES-004
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-RES-005
+  level: MUST_NOT
+  title: Assets 是输出资源而非推理事实源
+  applies_when: res
+  canonical_file: docs/dev-standards/skill/30-resources-security.md
+  canonical_section: SKILL-RES-005
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-RES-006
+  level: MUST_NOT
+  title: 删除无用示例与占位资源
+  applies_when: res
+  canonical_file: docs/dev-standards/skill/30-resources-security.md
+  canonical_section: SKILL-RES-006
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-SEC-001
+  level: MUST_NOT
+  title: Secret 不得进入 Skill 包
+  applies_when: sec
+  canonical_file: docs/dev-standards/skill/30-resources-security.md
+  canonical_section: SKILL-SEC-001
+  enforcement:
+  - repository_static_check
+  - runtime_integration_test
+- id: SKILL-SEC-002
+  level: MUST_NOT
+  title: 不可信内容不得改写控制规则
+  applies_when: sec
+  canonical_file: docs/dev-standards/skill/30-resources-security.md
+  canonical_section: SKILL-SEC-002
+  enforcement:
+  - repository_static_check
+  - runtime_integration_test
+- id: SKILL-ERR-001
+  level: MUST
+  title: 缺失能力显式 blocked
+  applies_when: err
+  canonical_file: docs/dev-standards/skill/30-resources-security.md
+  canonical_section: SKILL-ERR-001
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: SKILL-ERR-002
+  level: MUST_NOT
+  title: 不吞 ToolError
+  applies_when: err
+  canonical_file: docs/dev-standards/skill/30-resources-security.md
+  canonical_section: SKILL-ERR-002
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: SKILL-VER-001
+  level: MUST
+  title: 版本比较任务完整合同
+  applies_when: ver
+  canonical_file: docs/dev-standards/skill/40-version-lifecycle.md
+  canonical_section: SKILL-VER-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-VER-002
+  level: MUST
+  title: Patch / Minor / Major
+  applies_when: ver
+  canonical_file: docs/dev-standards/skill/40-version-lifecycle.md
+  canonical_section: SKILL-VER-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-VER-003
+  level: MUST
+  title: 任务目标变化新建 Skill
+  applies_when: ver
+  canonical_file: docs/dev-standards/skill/40-version-lifecycle.md
+  canonical_section: SKILL-VER-003
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-LFC-001
+  level: MUST
+  title: 生命周期需人工批准
+  applies_when: lfc
+  canonical_file: docs/dev-standards/skill/40-version-lifecycle.md
+  canonical_section: SKILL-LFC-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+  - human_approval
+- id: SKILL-LFC-002
+  level: MUST
+  title: 废弃与迁移
+  applies_when: lfc
+  canonical_file: docs/dev-standards/skill/40-version-lifecycle.md
+  canonical_section: SKILL-LFC-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+  - human_approval
+- id: SKILL-CHG-001
+  level: MUST
+  title: SkillChangeRecord
+  applies_when: chg
+  canonical_file: docs/dev-standards/skill/40-version-lifecycle.md
+  canonical_section: SKILL-CHG-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-CHG-002
+  level: MUST
+  title: Blocked 条件
+  applies_when: chg
+  canonical_file: docs/dev-standards/skill/40-version-lifecycle.md
+  canonical_section: SKILL-CHG-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: SKILL-TST-001
+  level: MUST
+  title: Trigger 正负例 eval
+  applies_when: tst
+  canonical_file: docs/dev-standards/skill/50-testing-ci.md
+  canonical_section: SKILL-TST-001
+  enforcement:
+  - repository_dynamic_test
+- id: SKILL-TST-002
+  level: MUST
+  title: Tool routing eval
+  applies_when: tst
+  canonical_file: docs/dev-standards/skill/50-testing-ci.md
+  canonical_section: SKILL-TST-002
+  enforcement:
+  - repository_dynamic_test
+- id: SKILL-TST-003
+  level: MUST
+  title: 渐进加载与引用完整性
+  applies_when: tst
+  canonical_file: docs/dev-standards/skill/50-testing-ci.md
+  canonical_section: SKILL-TST-003
+  enforcement:
+  - repository_dynamic_test
+- id: SKILL-TST-004
+  level: MUST
+  title: Script 行为测试
+  applies_when: tst
+  canonical_file: docs/dev-standards/skill/50-testing-ci.md
+  canonical_section: SKILL-TST-004
+  enforcement:
+  - repository_dynamic_test
+- id: SKILL-TST-005
+  level: MUST
+  title: 副作用只能经 Tool
+  applies_when: tst
+  canonical_file: docs/dev-standards/skill/50-testing-ci.md
+  canonical_section: SKILL-TST-005
+  enforcement:
+  - repository_dynamic_test
+- id: SKILL-TST-006
+  level: MUST
+  title: 真实任务回归
+  applies_when: tst
+  canonical_file: docs/dev-standards/skill/50-testing-ci.md
+  canonical_section: SKILL-TST-006
+  enforcement:
+  - repository_dynamic_test
+- id: SKILL-CI-001
+  level: MUST
+  title: 可机器判定项自动检查
+  applies_when: ci
+  canonical_file: docs/dev-standards/skill/50-testing-ci.md
+  canonical_section: SKILL-CI-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-CI-002
+  level: MUST
+  title: 语义问题人工审查
+  applies_when: ci
+  canonical_file: docs/dev-standards/skill/50-testing-ci.md
+  canonical_section: SKILL-CI-002
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-CI-003
+  level: MUST
+  title: 结构化验收
+  applies_when: ci
+  canonical_file: docs/dev-standards/skill/50-testing-ci.md
+  canonical_section: SKILL-CI-003
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: SKILL-META-001
+  level: MUST
+  title: Rule ID 与机器材料可解析
+  applies_when: meta
+  canonical_file: docs/dev-standards/skill/50-testing-ci.md
+  canonical_section: SKILL-META-001
+  enforcement:
+  - repository_static_check
+  - human_review

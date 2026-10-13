@@ -1,0 +1,180 @@
+@use "./variables";
+@use "./reset";
+@use "./element-theme";
+@use "./form";
+
+// 全局布局基础样式
+html,
+body {
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--text-primary);
+  background: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// ── 路由页面切换动效 ──────────────────────────────
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+// 滚动条全局美化
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+
+  &:hover {
+    background: var(--text-tertiary);
+  }
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::selection {
+  color: var(--text-primary);
+  background: var(--color-primary-border);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+// ── 页面主体白底卡片（各页 header + 子页内容共用）──────────────
+.page__content-card {
+  padding: 18px 20px;
+  background: var(--surface-bg);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--surface-shadow-sm);
+}
+
+// ── Element Plus 全局微调 ──────────────────────
+.el-button--primary {
+  --el-button-bg-color: var(--color-primary);
+  --el-button-border-color: var(--color-primary);
+  --el-button-hover-bg-color: var(--color-primary-hover);
+  --el-button-hover-border-color: var(--color-primary-hover);
+  --el-button-active-bg-color: var(--color-primary-active);
+  --el-button-active-border-color: var(--color-primary-active);
+}
+
+// ── Dropdown 菜单 ──────────────────────────────
+.el-dropdown__popper.el-popper {
+  --el-dropdown-menuItem-hover-fill: var(--bg-subtle);
+  --el-dropdown-menuItem-hover-color: var(--text-primary);
+  --el-popper-border-radius: var(--radius-md);
+
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--surface-shadow-md);
+}
+
+.el-dropdown-menu {
+  min-width: 124px;
+  padding: 4px;
+  background: var(--surface-bg);
+  border: none;
+  border-radius: var(--radius-md);
+
+  .el-dropdown-menu__item {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 7px 10px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--text-primary);
+    border-radius: var(--radius-sm);
+    transition:
+      background var(--transition-fast),
+      color var(--transition-fast);
+
+    .el-icon {
+      margin-right: 0;
+      font-size: 14px;
+      color: var(--text-tertiary);
+    }
+
+    &.is-disabled {
+      color: var(--text-disabled);
+      cursor: not-allowed;
+      background: transparent;
+
+      .el-icon {
+        color: var(--text-disabled);
+      }
+    }
+
+    // 危险操作：在 item 上加 class="is-danger"
+    &.is-danger {
+      color: var(--color-error);
+
+      .el-icon {
+        color: var(--color-error);
+      }
+    }
+
+    &:not(.is-disabled):hover,
+    &:not(.is-disabled):focus {
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+
+      .el-icon {
+        color: var(--text-secondary);
+      }
+    }
+
+    &.is-danger:not(.is-disabled):hover,
+    &.is-danger:not(.is-disabled):focus {
+      color: var(--color-error);
+      background: var(--color-error-bg);
+
+      .el-icon {
+        color: var(--color-error);
+      }
+    }
+  }
+
+  .el-dropdown-menu__item--divided {
+    margin-top: 4px;
+    border-top: none;
+
+    &::before {
+      display: block;
+      height: 1px;
+      margin: 0 6px 4px;
+      content: "";
+      background: var(--border-muted);
+    }
+  }
+}
+
+#app {
+  .el-drawer__header {
+    margin-bottom: 0;
+  }
+}

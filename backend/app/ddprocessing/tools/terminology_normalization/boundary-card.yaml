@@ -1,0 +1,34 @@
+schema_version: "1.0"
+status: candidate
+business_goal: Safely preview and persist terminology-normalized text for a registered dataset.
+non_goals:
+  - Dictionary authoring or approval.
+  - Geological interpretation.
+business_object: Registered geology_interval dataset and terminology review.
+trigger: User requests naming review or terminology normalization after ingestion.
+preconditions:
+  - Registered dataset with stable row_id and compatible text fields.
+postconditions:
+  - Preview is reviewable and apply is confirmation-bound.
+inputs_summary: action, dataset_id, selected lexicon domains, and confirmation_id for apply.
+result_summary: Review summary or an immutable normalized dataset version.
+side_effect_summary: Persists review and confirmation files; confirmed apply persists a new dataset version.
+operator_dependencies:
+  - ddprocessing.terminology_normalization@>=0.1.0,<1.0.0
+layering_rationale:
+  why_not_operator: Dataset I/O, confirmation, versioning, and Agent state are Tool responsibilities.
+  why_not_skill: The operation needs a stable callable business contract and persistence, not only instructions.
+  why_not_workflow: The two-call preview/apply interaction is short and does not require durable orchestration.
+  why_not_adapter_or_binding: Review assembly and confirmation semantics are business logic beyond transport adaptation.
+  why_not_existing_tool: run_lexicon_management uses obsolete fields and unsafe sequential replacement without confirmation.
+search_evidence:
+  main_candidates:
+    - path: backend/app/ddprocessing/tools/run_lexicon_management.py
+      disposition: rejected for extension because its apply contract overwrites source columns and lacks audit spans.
+  lifecycle_relations:
+    - The new Tool supersedes only terminology-apply usage; scan and keyword actions remain unchanged.
+  callers_checked:
+    - backend/ddprocessing_agent/profile_assets/config.yaml
+    - skills/custom/ddprocessing/feature-extraction/SKILL.md
+final_decision: new_tool
+blockers: []

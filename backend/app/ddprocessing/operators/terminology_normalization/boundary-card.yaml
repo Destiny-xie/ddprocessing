@@ -1,0 +1,8 @@
+schema_version: "1.0"
+candidate_name: ddprocessing.terminology_normalization
+calculation_goal: Convert known term variants to canonical terms with deterministic spans and no I/O.
+decision: new_operator
+search_evidence:
+  - Existing text_features.py tokenizes and scores text but does not provide span-safe normalization.
+  - Existing run_lexicon_management performs I/O and unsafe sequential replacement, so it is not reusable as a pure operator.
+blockers: []

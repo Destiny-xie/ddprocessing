@@ -1,0 +1,22 @@
+record_type: persisted_artifact
+artifact_id: "rc-771-reprojected"
+revision: "r1"
+storage_ref: "s3://geo-results/rc-771/EPSG3857/r1/"
+content_hash: "sha256:9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08"
+media_type: "application/x-raster-collection"
+metadata:
+  target_crs: "EPSG:3857"
+  succeeded: 1198
+  failed: 2
+lineage:
+  execution_id: "exec-rp-1"
+  attempt_id: "attempt-1"
+  tool_id: geo.raster.reproject_batch
+  tool_version: "1.3.0"
+  inputs:
+    - {object: "raster_collection", id: "rc-771"}
+  operators:
+    - {operator_id: "geo.raster.reproject", version: "3.2.1"}
+  executed_parameters:
+    target_crs: "EPSG:3857"
+  parent_artifacts: ["rc-771"]

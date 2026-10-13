@@ -1,0 +1,15 @@
+interface:
+  display_name: DeepMine Feature Development
+  short_description: 按 Frozen FeatureManifest v2.2 编排 V1.2+ 受控开发、精确 Gate、验证与交付
+  default_prompt: Use $deepmine-feature-development to implement this Frozen FeatureManifest
+    v2.2 in the target DeepMine repository under its active V1.2+ Coding Agent Control
+    System.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

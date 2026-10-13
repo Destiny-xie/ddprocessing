@@ -1,0 +1,21 @@
+kind: confirmation_gated_mutation
+tool_id: billing.subscription.cancel
+summary: 高风险修改型 Tool，confirmation 必须绑定最终执行意图。
+documents:
+- path: tool-spec.yaml
+  schema: tool-spec.schema.json
+- path: registry-record.yaml
+  schema: registry-record.schema.json
+- path: change-record.yaml
+  schema: tool-change-record.schema.json
+- path: envelope.example.yaml
+  schema: runtime-envelope.schema.json
+- path: runtime-result.example.yaml
+  schema: runtime-result.schema.json
+- path: execution-record.example.yaml
+  schema: execution-record.schema.json
+evidence_scope: reference_contract_fixture
+required_runtime_assertions:
+- confirmation_binds_resolved_intent
+- permission_enforced
+- idempotency_prevents_duplicate_commit

@@ -1,0 +1,24 @@
+execution_id: "exec-cancel-3321"
+run_id: "run-9f2a"
+attempt_id: "attempt-1"
+tool_id: billing.subscription.cancel
+tool_version: "2.1.0"
+started_at: "2026-06-01T10:00:02Z"
+finished_at: "2026-06-01T10:00:03Z"
+execution_state: completed
+completion_state: complete
+quality_state: not_applicable
+actor_ref: "user-7781"
+tenant_id: "tenant-42"
+parameter_provenance:
+  - {name: subscription_id, source: expert_override, executed_value: "sub-3321"}
+  - {name: reason, source: agent_recommended, executed_value: "user_requested"}
+confirmation_ref: "cfm-5521"
+side_effects:
+  - {object: "subscription:sub-3321", action: update, destructive: true, result: cancelled}
+  - {object: "subscription.cancelled.event", action: publish}
+artifact_refs: []
+error: null
+audit_events:
+  - {at: "2026-06-01T10:00:02Z", type: confirmation_verified, confirmation_id: "cfm-5521"}
+  - {at: "2026-06-01T10:00:03Z", type: side_effect_committed, target: "subscription:sub-3321"}

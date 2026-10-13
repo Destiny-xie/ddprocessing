@@ -1,0 +1,11 @@
+schema_version: '1.0'
+status: candidate
+task_goal: Review one dataset quality report and produce a decision-ready summary.
+why_skill: The method is reusable and selects/uses Tool results without owning business I/O or durable workflow state.
+why_not_tool: It does not own a new business action; it orchestrates an existing Tool result into a task method.
+why_not_workflow: It has no waiting, checkpoint, compensation, or durable cross-call state.
+why_not_agent_only: The same method recurs and should not be replanned from scratch.
+why_not_operator: It is task orchestration, not a stable computation.
+main_candidates: []
+final_decision: new_skill
+blockers: []

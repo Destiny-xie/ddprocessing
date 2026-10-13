@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skill-change-record.schema.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "change_id",
+    "skill_id",
+    "from_version",
+    "to_version",
+    "change_type",
+    "decision",
+    "search_summary",
+    "contract_snapshot_diff",
+    "tool_dependency_impact",
+    "context_impact",
+    "tests",
+    "pending_approvals"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "change_id": {
+      "type": "string"
+    },
+    "skill_id": {
+      "type": "string"
+    },
+    "from_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "to_version": {
+      "type": "string"
+    },
+    "change_type": {
+      "enum": [
+        "new",
+        "patch",
+        "minor",
+        "major",
+        "deprecate",
+        "remove"
+      ]
+    },
+    "decision": {
+      "type": "string"
+    },
+    "search_summary": {
+      "type": "object"
+    },
+    "contract_snapshot_diff": {
+      "type": "object"
+    },
+    "tool_dependency_impact": {
+      "type": "object"
+    },
+    "context_impact": {
+      "type": "object"
+    },
+    "tests": {
+      "type": "array"
+    },
+    "pending_approvals": {
+      "type": "array"
+    }
+  }
+}

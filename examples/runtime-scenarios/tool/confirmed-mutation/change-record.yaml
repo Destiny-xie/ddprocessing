@@ -1,0 +1,56 @@
+schema_version: '1.2'
+change_id: chg-billing-cancel-0007
+tool_id: billing.subscription.cancel
+from_version: 2.0.0
+to_version: 2.1.0
+change_type: minor
+decision: compatible_extend
+search_summary:
+  requested_goal: 在取消结果中增加向后兼容的 effective_at。
+  main_candidates:
+  - tool_id: billing.subscription.cancel
+  rejected_candidates: []
+  lifecycle_relations: []
+layering_decision:
+  boundary: tool
+  rationale: 业务目标不变，仅扩展公共结果合同。
+contract_snapshot_diff:
+  changed: true
+  details: 新增可选 effective_at。
+  evidence:
+  - snapshots/billing.subscription.cancel/2.1.0.json
+operator_impact:
+  changed: false
+  details: 无 Operator 变更。
+  evidence: []
+caller_impact:
+  changed: true
+  details: 回归 workflow.account-closure 与 UI caller。
+  evidence:
+  - tests/workflows/test_account_closure.py
+security_side_effect_impact:
+  changed: false
+  details: 权限、confirmation 与副作用语义不变。
+  evidence:
+  - tests/tools/test_subscription_cancel_security.py
+artifact_projection_impact:
+  changed: false
+  details: 不产生 Artifact。
+  evidence:
+  - tests/tools/test_subscription_cancel_contract.py
+tests:
+- id: scenario-contract
+  status: passed
+  evidence:
+  - tests/tools/test_subscription_cancel_contract.py
+migration:
+  required: false
+  steps: []
+rollback:
+  possible: true
+  steps:
+  - 回退到 2.0.0 绑定。
+owner: team-billing
+pending_approvals: []
+notes:
+- 场景示例。

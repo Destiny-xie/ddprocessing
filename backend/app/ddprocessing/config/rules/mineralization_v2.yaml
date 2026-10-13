@@ -1,0 +1,23 @@
+# A7 矿化识别 v2 评分配置
+rule_id: mineralization_v2_default
+description: 多证据线性加权评分 + 质控惩罚
+
+au_threshold: 0.5
+max_cumulative_waste_m: 2.0
+
+weights:
+  grade_thickness: 0.35
+  lithology: 0.25
+  alteration: 0.20
+  mineral_keywords: 0.15
+  structure: 0.05
+
+quality_penalty:
+  medium: 0.15
+  high: 0.35
+  fatal: force_review
+
+confidence_thresholds:
+  high: 0.75
+  medium: 0.45
+  low: 0.20

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "version",
+    "base_tests",
+    "capabilities",
+    "risk_tier",
+    "change_type"
+  ],
+  "properties": {
+    "version": {
+      "type": [
+        "string",
+        "number"
+      ]
+    },
+    "base_tests": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "capabilities": {
+      "type": "object"
+    },
+    "risk_tier": {
+      "type": "object"
+    },
+    "change_type": {
+      "type": "object"
+    }
+  }
+}

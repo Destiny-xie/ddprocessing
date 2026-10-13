@@ -1,0 +1,443 @@
+manifest_version: "2.0"
+generated_at: "2026-08-26T00:00:00+08:00"
+
+feature:
+  name: statistics
+  mode: refactor_existing
+  goal: 对数据集执行分组统计、厚度分布直方图、3D 钻孔岩性-深度分布图
+  user: 地质数据处理员通过 Agent 对话触发
+  trigger: 用户要求"统计"、"分组"、"画图"、"直方图"、"瀑布图"时
+  raw_inputs: [特征提取后数据集]
+  final_outputs: [分组统计结果, 厚度直方图 HTML, 3D 瀑布图 HTML]
+  success_criteria:
+    - 分组统计可正常执行，支持多维度多指标组合
+    - 厚度直方图可正常生成，前端 artifact 面板可渲染
+    - 3D 瀑布图可正常生成，前端 artifact 面板可渲染
+  main_flow:
+    - 加载数据集
+    - 用户选择统计/图表类型
+    - 执行对应工具
+    - 展示结果/图表
+  exception_scenarios:
+    - 数据集不存在
+    - 分组维度列不存在
+    - 指标列不存在
+  human_decisions: []
+  related_features:
+    - 矿化评价(下游: 使用统计结果)
+    - 成果交付(下游: 可引用图表)
+  uncertainties: []
+
+business_process:
+  name: 统计分析与图表
+  source:
+    - 代码扫描 backend/app/ddprocessing/operators/aggregation.py
+    - 代码扫描 backend/app/ddprocessing/operators/charting.py
+    - 代码扫描 backend/app/ddprocessing/tools/statistics.py
+  steps:
+    - id: BP01
+      name: 加载数据集
+      actor: 系统
+      input: [dataset_id]
+      output: [DataFrame]
+      business_question: 从已注册数据集中读取数据
+      nature: 确定性计算
+      depends_on: []
+    - id: BP02
+      name: 数据预处理
+      actor: 系统
+      input: [原始 DataFrame]
+      output: [预处理后数据]
+      business_question: 标准化深度、规范化品位
+      nature: 确定性计算
+      depends_on: [BP01]
+    - id: BP03
+      name: 分组统计
+      actor: 系统
+      input: [DataFrame, 分组维度, 指标列表]
+      output: [聚合结果表]
+      business_question: 按维度分组统计
+      nature: 确定性计算
+      depends_on: [BP02]
+    - id: BP04
+      name: 厚度直方图
+      actor: 系统
+      input: [DataFrame, 分箱]
+      output: [自包含 HTML 图表]
+      business_question: 了解样品厚度分布
+      nature: 确定性计算
+      depends_on: [BP02]
+    - id: BP05
+      name: 3D 瀑布图
+      actor: 系统
+      input: [DataFrame, 深度分箱大小]
+      output: [自包含 HTML 图表]
+      business_question: 钻孔岩性-深度 3D 分布
+      nature: 确定性计算
+      depends_on: [BP02]
+
+capabilities:
+  - id: CAP01
+    name: 分组聚合
+    objective: 按指定维度分组，支持多指标聚合
+    inputs: [DataFrame, groupby_cols, metrics]
+    outputs: [聚合结果 DataFrame]
+    from_steps: [BP03]
+    deterministic: full
+    expert_judgement: []
+    stateful: false
+    reusable_scope: 通用数据统计
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+  - id: CAP02
+    name: 厚度分箱
+    objective: 将厚度按指定区间分箱统计
+    inputs: [DataFrame, bins]
+    outputs: [带 thickness_bin_label 列的 DataFrame]
+    from_steps: [BP04]
+    deterministic: full
+    expert_judgement: [分箱区间]
+    stateful: false
+    reusable_scope: 通用直方图
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+  - id: CAP03
+    name: 深度-岩性矩阵
+    objective: 按深度分箱和岩性构建频数矩阵
+    inputs: [DataFrame, depth_bin_size, depth_col, lith_col]
+    outputs: [频数矩阵]
+    from_steps: [BP05]
+    deterministic: full
+    expert_judgement: [深度分箱大小]
+    stateful: false
+    reusable_scope: 通用 3D 可视化
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+  - id: CAP04
+    name: ECharts 图表渲染
+    objective: 将 option 嵌入自包含 HTML
+    inputs: [option, title, use_gl]
+    outputs: [自包含 HTML 字符串]
+    from_steps: [BP04, BP05]
+    deterministic: full
+    expert_judgement: []
+    stateful: false
+    reusable_scope: 通用图表渲染
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+
+architecture_allocation:
+  - capability: CAP01
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: execute_groupby_aggregation}
+      - {layer: operator, name: group_by_dimension}
+      - {layer: operator, name: calculate_count}
+      - {layer: operator, name: calculate_total_thickness}
+      - {layer: operator, name: calculate_average_thickness}
+      - {layer: operator, name: calculate_average_grade}
+      - {layer: operator, name: calculate_max_grade}
+    hitl: []
+  - capability: CAP02
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: build_thickness_bins}
+    hitl: []
+  - capability: CAP03
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: build_depth_lithology_matrix}
+    hitl: []
+  - capability: CAP04
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: build_echarts_waterfall_option}
+      - {layer: operator, name: build_echarts_html}
+    hitl: []
+  - capability: CAP01
+    decision: tool
+    rationale: 含 IO 和结果格式化，属完整任务
+    elements:
+      - {layer: tool, name: aggregate_geological_data_tool}
+    hitl: []
+  - capability: CAP02
+    decision: tool
+    rationale: 含 IO 和文件写入，属完整任务
+    elements:
+      - {layer: tool, name: render_thickness_histogram_tool}
+    hitl: []
+  - capability: CAP03
+    decision: tool
+    rationale: 含 IO 和文件写入，属完整任务
+    elements:
+      - {layer: tool, name: render_3d_waterfall_plot}
+    hitl: []
+
+refactor:
+  source: backend/app/ddprocessing/
+  as_is:
+    - {element: operators/aggregation.py, type: file, responsibility: 8 个聚合算子}
+    - {element: operators/charting.py, type: file, responsibility: 3 个图表算子}
+    - {element: tools/statistics.py, type: file, responsibility: 3 个统计工具}
+    - {element: skills/custom/ddprocessing/statistics/SKILL.md, type: file, responsibility: 统计工作流，引用了旧工具}
+  diagnosis:
+    - 算子定位正确，工具粒度合理
+    - SKILL.md 中引用了旧工具(lithology_score_tool 等)，需要更新为新的 run_feature_scoring / run_lexicon_management
+  mapping:
+    - {as_is: operators/aggregation.py 的所有算子, layer: operator, action: KEEP, to: 保留不动}
+    - {as_is: operators/charting.py 的所有算子, layer: operator, action: KEEP, to: 保留不动}
+    - {as_is: tools/statistics.py 的 3 个工具, layer: tool, action: KEEP, to: 保留不动}
+    - {as_is: skills/custom/ddprocessing/statistics/SKILL.md, layer: skill, action: KEEP, to: 更新工具引用人工执行}
+  behavior_preservation: 行为不变
+  tests_disposition: []
+
+operators:
+  - name: group_by_dimension
+    category: Transform
+    capability: 按指定维度分组，返回 GroupBy 对象
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算
+    input: [{name: df, type: DataFrame}, {name: dimension, type: str}]
+    output: [{name: grouped, type: DataFrameGroupBy}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [aggregate_geological_data_tool]
+    decision: 已有 Operator，保持不动
+  - name: execute_groupby_aggregation
+    category: Math
+    capability: 通用分组聚合，支持多指标
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算
+    input: [{name: df, type: DataFrame}, {name: groupby_cols, type: list}, {name: metrics, type: list}]
+    output: [{name: result_df, type: DataFrame}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [aggregate_geological_data_tool]
+    decision: 已有 Operator，保持不动
+  - name: build_thickness_bins
+    category: Transform
+    capability: 将厚度按指定区间分箱
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算
+    input: [{name: df, type: DataFrame}, {name: bins, type: list, optional: true}]
+    output: [{name: result, type: dict, description: 含 thickness_bin_label 列}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [render_thickness_histogram_tool]
+    decision: 已有 Operator，保持不动
+  - name: build_depth_lithology_matrix
+    category: Transform
+    capability: 按深度分箱和岩性构建频数矩阵
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算
+    input: [{name: df, type: DataFrame}, {name: depth_bin_size, type: float}, {name: depth_col, type: str}, {name: lith_col, type: str}]
+    output: [{name: matrix, type: dict, description: 含 depth_bins, lithologies, data}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [render_3d_waterfall_plot]
+    decision: 已有 Operator，保持不动
+  - name: build_echarts_waterfall_option
+    category: Plot
+    capability: 将频数矩阵转换为 ECharts bar3D option
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算
+    input: [{name: matrix, type: dict}]
+    output: [{name: option, type: dict, description: ECharts bar3D option}]
+    parameters: []
+    dependencies: [json]
+    side_effects: none
+    deterministic: true
+    called_by: [render_3d_waterfall_plot]
+    decision: 已有 Operator，保持不动
+  - name: build_echarts_html
+    category: Plot
+    capability: 将 ECharts option 嵌入自包含 HTML
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算
+    input: [{name: option, type: dict}, {name: title, type: str}, {name: use_gl, type: bool, default: false}]
+    output: [{name: html, type: str, description: 自包含 HTML 字符串}]
+    parameters: []
+    dependencies: [json]
+    side_effects: none
+    deterministic: true
+    called_by: [render_thickness_histogram_tool, render_3d_waterfall_plot]
+    decision: 已有 Operator，保持不动
+  - name: calculate_count
+    category: Math
+    capability: 统计分组行数
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算
+    input: [{name: grouped, type: DataFrameGroupBy}]
+    output: [{name: result, type: DataFrame}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [aggregate_geological_data_tool]
+    decision: 已有 Operator，保持不动
+  - name: calculate_total_thickness
+    category: Math
+    capability: 计算累计厚度
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算
+    input: [{name: grouped, type: DataFrameGroupBy}]
+    output: [{name: result, type: DataFrame}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [aggregate_geological_data_tool]
+    decision: 已有 Operator，保持不动
+  - name: calculate_average_thickness
+    category: Math
+    capability: 计算平均厚度
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算
+    input: [{name: grouped, type: DataFrameGroupBy}]
+    output: [{name: result, type: DataFrame}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [aggregate_geological_data_tool]
+    decision: 已有 Operator，保持不动
+  - name: calculate_average_grade
+    category: Math
+    capability: 计算样长加权平均 Au 品位
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: grouped, type: DataFrameGroupBy}]
+    output: [{name: result, type: DataFrame}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [aggregate_geological_data_tool]
+    decision: 已有 Operator，保持不动
+  - name: calculate_max_grade
+    category: Math
+    capability: 计算最高 Au 品位
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: grouped, type: DataFrameGroupBy}]
+    output: [{name: result, type: DataFrame}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [aggregate_geological_data_tool]
+    decision: 已有 Operator，保持不动
+
+tools:
+  - name: aggregate_geological_data_tool
+    purpose: 按指定维度分组统计，支持多指标聚合
+    action: KEEP
+    inputs: [{name: dataset_id, type: str, source: state.active_dataset_id, derived: true}]
+    parameters: []
+    outputs: [{name: result, type: dict, description: 分组统计结果}]
+    io: 读 CSV
+    state: 无
+    called_by: [statistics]
+    decision: 已有 Tool，保持不动
+  - name: render_thickness_histogram_tool
+    purpose: 厚度分布直方图，生成自包含 HTML
+    action: KEEP
+    inputs: [{name: dataset_id, type: str, source: state.active_dataset_id, derived: true}]
+    parameters: []
+    outputs: [{name: result, type: Command, description: 含 artifact 路径}]
+    io: 读 CSV + 写 HTML
+    state: 无
+    called_by: [statistics]
+    decision: 已有 Tool，保持不动
+  - name: render_3d_waterfall_plot
+    purpose: 钻孔岩性-深度 3D 柱状分布图
+    action: KEEP
+    inputs: [{name: dataset_id, type: str, source: state.active_dataset_id, derived: true}]
+    parameters: []
+    outputs: [{name: result, type: Command, description: 含 artifact 路径}]
+    io: 读 CSV + 写 HTML
+    state: 无
+    called_by: [statistics]
+    decision: 已有 Tool，保持不动
+
+skills:
+  - name: statistics
+    purpose: 对数据集执行分组统计、厚度直方图、3D 瀑布图
+    action: KEEP
+    trigger: 用户要求统计、分组、画图、直方图、瀑布图时
+    preconditions:
+      - 数据集已注册且 active_dataset_id 在 state 中可用
+    inputs: [active_dataset_id(从 state 读取)]
+    tools:
+      - {name: aggregate_geological_data_tool, action: KEEP}
+      - {name: render_thickness_histogram_tool, action: KEEP}
+      - {name: render_3d_waterfall_plot, action: KEEP}
+    workflow: |
+      数据集就绪
+        ↓
+      用户选择统计/图表类型
+        ├── 分组统计 -> aggregate_geological_data_tool(groupby=..., metrics=...)
+        ├── 厚度直方图 -> render_thickness_histogram_tool(bins=...)
+        └── 3D 瀑布图 -> render_3d_waterfall_plot(depth_bin_size=...)
+        ↓
+      展示结果(表格/图表 artifact)
+    branches:
+      - {condition: 用户要求分组统计, path: aggregate_geological_data_tool}
+      - {condition: 用户要求厚度分布, path: render_thickness_histogram_tool}
+      - {condition: 用户要求 3D 分布, path: render_3d_waterfall_plot}
+    parameter_strategy: {}
+    hitl: []
+    retry: {}
+    validation: []
+    outputs: [分组统计结果, 厚度直方图 HTML, 3D 瀑布图 HTML]
+    references: []
+    decision: 已有 SKILL.md，需更新工具引用
+
+parameter_flow: []
+
+decisions:
+  - id: ADR01
+    question: 统计图表是否需要重构？
+    decision: "否，Operator/Tool 全部 KEEP"
+    reason: "代码结构已符合规范"
+    confirmed_by: HITL#1-R01
+  - id: ADR02
+    question: statistics SKILL.md 是否需要更新？
+    decision: "是，REFACTOR"
+    reason: "引用了旧工具(lithology_score_tool 等)，需更新为新的 run_feature_scoring/run_lexicon_management"
+    confirmed_by: HITL#1-R01
+
+development_tasks:
+  - id: S01
+    layer: skill
+    task: 更新 statistics/SKILL.md 工具引用
+    depends_on: []
+    status: todo
+  - id: S02
+    layer: registry
+    task: 确认 config.yaml 中统计工具已注册
+    depends_on: [S01]
+    status: todo

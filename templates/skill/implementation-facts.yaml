@@ -1,0 +1,15 @@
+schema_version: 1
+skill_id: example.dataset_quality_review
+version: 0.1.0
+entrypoint:
+  path: SKILL.md
+  name: dataset-quality-review
+  description: ''
+  lines: 0
+resources:
+  references: []
+  scripts: []
+  assets: []
+links: []
+script_imports: []
+derived_capabilities: []

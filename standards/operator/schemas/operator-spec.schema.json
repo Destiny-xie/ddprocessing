@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "operator-spec.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "identity",
+    "contract",
+    "algorithm",
+    "public_api",
+    "documentation"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "required": [
+        "operator_id",
+        "version"
+      ],
+      "properties": {
+        "operator_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "contract": {
+      "type": "object",
+      "required": [
+        "goal",
+        "inputs",
+        "parameters",
+        "outputs",
+        "aliasing",
+        "errors",
+        "state",
+        "reproducibility",
+        "randomness",
+        "execution_profile",
+        "dependencies",
+        "capabilities",
+        "diagnostics"
+      ],
+      "properties": {
+        "goal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "non_goals": {
+          "type": "array"
+        },
+        "applicable_when": {
+          "type": "array"
+        },
+        "not_applicable_when": {
+          "type": "array"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "outputs": {
+          "type": "object"
+        },
+        "aliasing": {
+          "type": "object"
+        },
+        "errors": {
+          "type": "array"
+        },
+        "state": {
+          "type": "object"
+        },
+        "reproducibility": {
+          "type": "object"
+        },
+        "randomness": {
+          "type": "object"
+        },
+        "execution_profile": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "object"
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "numeric": {
+              "type": "boolean"
+            },
+            "tensor": {
+              "type": "boolean"
+            },
+            "stochastic": {
+              "type": "boolean"
+            },
+            "supports_gpu": {
+              "type": "boolean"
+            },
+            "scientific_domain": {
+              "type": "boolean"
+            },
+            "resource_intensive": {
+              "type": "boolean"
+            },
+            "in_place": {
+              "type": "boolean"
+            },
+            "streaming": {
+              "type": "boolean"
+            },
+            "model_based": {
+              "type": "boolean"
+            }
+          }
+        },
+        "domain_profiles": {
+          "type": "array"
+        },
+        "diagnostics": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "algorithm": {
+      "type": "object"
+    },
+    "public_api": {
+      "type": "object",
+      "required": [
+        "public_symbol",
+        "invocation_protocol",
+        "result_protocol"
+      ],
+      "properties": {
+        "public_symbol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "invocation_protocol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "result_protocol": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "documentation": {
+      "type": "object"
+    }
+  }
+}

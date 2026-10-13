@@ -1,0 +1,7 @@
+schema_version: '1.0'
+skill_id: example.dataset_quality_review
+skill_version: 0.1.0
+result: pending
+tests: []
+callers: []
+open_gaps: []

@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "artifact-record.schema.json",
+  "title": "ArtifactCandidate or PersistedArtifactRecord (Reference Contract)",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/artifactCandidate"
+    },
+    {
+      "$ref": "#/$defs/persistedArtifactRecord"
+    }
+  ],
+  "$defs": {
+    "artifactCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_type",
+        "media_type",
+        "content_ref",
+        "lineage"
+      ],
+      "properties": {
+        "record_type": {
+          "const": "artifact_candidate"
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "lineage": {
+          "$ref": "#/$defs/lineage"
+        }
+      }
+    },
+    "persistedArtifactRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_type",
+        "artifact_id",
+        "revision",
+        "storage_ref",
+        "content_hash",
+        "media_type",
+        "lineage"
+      ],
+      "properties": {
+        "record_type": {
+          "const": "persisted_artifact"
+        },
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "storage_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content_hash": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+:[A-Fa-f0-9]+$"
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "lineage": {
+          "$ref": "#/$defs/lineage"
+        }
+      }
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "execution_id",
+        "attempt_id",
+        "tool_id",
+        "tool_version",
+        "inputs",
+        "operators",
+        "executed_parameters"
+      ],
+      "properties": {
+        "execution_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attempt_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tool_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tool_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "operators": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "executed_parameters": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "parent_artifacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

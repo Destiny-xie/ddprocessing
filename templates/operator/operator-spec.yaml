@@ -1,0 +1,109 @@
+schema_version: 1
+identity:
+  operator_id: "domain.object.goal"
+  version: "0.1.0"
+contract:
+  goal: ""
+  non_goals: []
+  applicable_when: []
+  not_applicable_when: []
+  inputs:
+    type: ""
+    schema: {}
+    required_fields: []
+    allowed_fields: []
+    invalid_and_missing_rules: []
+    units: null
+    crs: null
+    time_semantics: null
+  parameters:
+    type: ""
+    schema: {}
+    defaults: {}
+    inference_rules: []
+  outputs:
+    type: ""
+    schema: {}
+    result_semantics: ""
+    ordering: ""
+    comparison: ""
+  aliasing:
+    mutates_inputs: false
+    output_owns_memory: true
+    output_is_view: false
+    shares_memory_with: []
+    in_place_supported: false
+  errors:
+    - type: ContractError
+      error_code: ""
+      when: ""
+  state:
+    mode: stateless_compute
+    state_schema_version: null
+    preconditions: []
+    transition_semantics: ""
+    persistent: false
+    supported_schema_versions: []
+    metadata:
+      required_fields:
+        - operator_id
+        - operator_major_version
+        - state_schema_version
+        - source_or_content_hash
+      model_or_dependency_versions: []
+      rng_metadata: null
+      domain_profile_versions: []
+    trusted_formats: []
+    untrusted_format_policy: reject
+    failure_atomicity: old_state_unchanged
+    state_aliasing: independent
+  reproducibility:
+    level: deterministic_exact | deterministic_tolerance | stochastic_seeded | nondeterministic_bounded
+    scope: ""
+    tolerance: null
+  randomness:
+    mode: deterministic | seeded | bounded_nondeterministic
+    source: none | seed | rng_object
+    consumes_rng_state: false
+    thread_safe: true
+    cross_device_guarantee: exact | tolerance | none
+  execution_profile:
+    backend: python
+    dependency_profile: default
+    device: cpu
+    precision: default
+    concurrency: stateless_thread_safe
+    internal_parallelism: none
+    optional_dependencies: []
+    resource_limits: {}
+  dependencies:
+    operators: []
+    third_party: []
+  # 仅保留不能从其他结构化契约直接推导的测试触发标签。
+  # stateful/persistent_state 由 state.mode/state.persistent 自动推导，不得重复声明。
+  capabilities:
+    numeric: false
+    tensor: false
+    stochastic: false
+    supports_gpu: false
+    scientific_domain: false
+    resource_intensive: false
+    in_place: false
+    streaming: false
+    model_based: false
+  domain_profiles: []
+  diagnostics:
+    schema: {}
+algorithm:
+  source: ""
+  assumptions: []
+  known_failure_cases: []
+  reference_validation: []
+# 仅声明稳定公共调用面；源码路径、Adapter 与实际绑定属于自动生成的 ImplementationFacts。
+public_api:
+  public_symbol: ""
+  invocation_protocol: OperatorInvocation
+  result_protocol: OperatorExecutionResult
+documentation:
+  docstring_path: ""
+  minimal_example: ""

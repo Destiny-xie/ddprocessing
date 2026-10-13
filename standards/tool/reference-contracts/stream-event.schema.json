@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "stream-event.schema.json",
+  "title": "Tool StreamEvent (Reference Contract)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "stream_id",
+    "event_id",
+    "sequence",
+    "event_type",
+    "timestamp"
+  ],
+  "properties": {
+    "stream_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "channel": {
+      "type": "string",
+      "default": "default"
+    },
+    "event_type": {
+      "enum": [
+        "progress",
+        "log",
+        "result_chunk",
+        "error",
+        "final_result",
+        "heartbeat"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resume_token": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "error": {
+      "$ref": "tool-error.schema.json"
+    },
+    "final_result": {
+      "$ref": "runtime-result.schema.json"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "const": "final_result"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "final_result"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "enum": [
+              "progress",
+              "log",
+              "result_chunk",
+              "heartbeat"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ]
+      }
+    }
+  ]
+}

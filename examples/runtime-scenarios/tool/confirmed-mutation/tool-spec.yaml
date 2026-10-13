@@ -1,0 +1,109 @@
+schema_version: '1.2'
+tool_id: billing.subscription.cancel
+business_goal: 取消调用方账户下的一个有效订阅，并返回取消后的订阅状态。
+non_goals:
+- 不计算退款。
+- 不批量取消多个订阅。
+business_object: subscription cancellation
+when_to_use:
+- 用户已明确确认取消一个具体订阅时。
+when_not_to_use:
+- 只是查询订阅状态时。
+- 订阅不属于当前账户或已处于非活动状态时。
+known_failure_scenarios:
+- 订阅不存在或不属于该账户。
+- confirmation 缺失、过期或与最终执行意图不一致。
+preconditions:
+- subscription_id 属于当前 actor 且处于 active 状态。
+- 存在与最终执行意图绑定的有效 confirmation。
+postconditions:
+- 目标订阅转为 cancelled；同一幂等键不会重复执行取消副作用。
+invariants:
+- 只影响 subscription_id 指定的单个订阅。
+result_semantics: 返回取消后的 status 与 effective_at；失败不得编码为正常成功结果。
+operator_dependencies: []
+quality_semantics:
+  mode: not_applicable
+  description: 该操作无独立质量门槛。
+  thresholds: {}
+resource_access:
+  reads:
+  - object: subscription
+    scope: single
+    by: subscription_id
+  remote_reads: []
+side_effects:
+  creates: []
+  updates:
+  - object: subscription
+    scope: single
+    destructive: true
+  deletes: []
+  publishes:
+  - object: subscription.cancelled.event
+    scope: single
+  sends: []
+  remote_mutations: []
+permissions:
+  required: true
+  scopes:
+  - billing:cancel
+confirmation:
+  mode: required
+  binding_fields:
+  - tool_id
+  - tool_version
+  - resolved_parameters
+  - side_effect_targets
+  - actor
+  - permission_scope
+  - expiration
+replay_safety:
+  mode: conditional
+  constraints:
+  - 重复请求只能在相同幂等键与相同解析参数下复用已有取消结果。
+idempotency:
+  mode: supported
+  key_scope: subscription_id+actor
+  duplicate_behavior: 返回已有取消结果，不重复施加副作用。
+retryability:
+  mode: conditional
+  retryable_errors:
+  - ExternalDependencyError
+  - TimeoutError
+  constraints:
+  - 仅在无法确认副作用已提交时按幂等键重试。
+rollback:
+  mode: unsupported
+  description: 当前计费周期内取消操作不可逆；补偿由上层业务流程另行建模。
+applicability:
+  mode: static
+  conditions:
+  - 订阅属于当前账户且状态为 active。
+execution_contract:
+  status_query: false
+  cancellation: unsupported
+  recovery: none
+  persistence: none
+capabilities:
+  dynamic_assessment: false
+  external_io: true
+  mutating: true
+  artifact_producing: false
+  quality_gated: false
+  explicit_state_handle: false
+  execution_mode: inline
+  cancelable: false
+  retryable: true
+  scientific_domain: false
+  resource_intensive: false
+  security_sensitive: true
+  untrusted_external_content: false
+  streaming: false
+projection_sources:
+  summary: required
+  parameters: required
+  visualization: none
+  evidence: required
+  actions: required
+x_extensions: {}

@@ -1,0 +1,289 @@
+manifest_version: "2.0"
+generated_at: "2026-08-25T00:00:00+08:00"
+
+feature:
+  name: grade_contrast
+  mode: refactor_existing
+  goal: 按 Au 品位阈值分箱统计，计算各地质特征在高品位 vs 背景样品中的富集比，识别高品位找矿标志
+  user: 地质数据处理员通过 Agent 对话触发
+  trigger: 用户完成特征提取后说"对比品位"、"跑富集比"、"看高品位特征"时
+  raw_inputs: [特征提取后数据集]
+  final_outputs: [分箱统计结果, 特征富集比列表]
+  success_criteria:
+    - 按品位阈值分箱可正常执行，输出各分箱样本量
+    - 特征富集比可正常计算，输出富集比排序和解释
+  main_flow:
+    - 加载数据集
+    - 按 Au 品位分箱
+    - 统计各分箱样本分布
+    - 计算各地质特征富集比
+    - 展示结果
+  exception_scenarios:
+    - 数据集不存在
+    - 缺少 au_grade_numeric 列
+    - 特征列不存在
+  human_decisions: []
+  related_features:
+    - 特征提取(上游: 提供指标关键词列)
+    - 矿化评价(下游: 使用富集比结果)
+  uncertainties: []
+
+business_process:
+  name: 高低品位对比与特征强度分析
+  source:
+    - 代码扫描 backend/app/ddprocessing/operators/grade_contrast.py
+    - 代码扫描 backend/app/ddprocessing/tools/grade_contrast.py
+  steps:
+    - id: BP01
+      name: 加载数据集
+      actor: 系统
+      input: [dataset_id]
+      output: [DataFrame]
+      business_question: 从已注册数据集中读取数据
+      nature: 确定性计算
+      depends_on: []
+    - id: BP02
+      name: 数据预处理
+      actor: 系统
+      input: [原始 DataFrame]
+      output: [规范化品位]
+      business_question: 确保品位列为数值
+      nature: 确定性计算
+      depends_on: [BP01]
+    - id: BP03
+      name: 分箱统计
+      actor: 系统
+      input: [DataFrame]
+      output: [分箱分布]
+      business_question: 按品位阈值分组
+      nature: 确定性计算
+      depends_on: [BP02]
+    - id: BP04
+      name: 富集比计算
+      actor: 系统
+      input: [DataFrame]
+      output: [各特征富集比]
+      business_question: 找高品位相关标志
+      nature: 确定性计算
+      depends_on: [BP03]
+
+capabilities:
+  - id: CAP01
+    name: 品位分箱
+    objective: 按 Au 品位阈值分箱
+    inputs: [DataFrame, 阈值]
+    outputs: [带 grade_bin 列的 DataFrame]
+    from_steps: [BP03]
+    deterministic: full
+    expert_judgement: [阈值配置]
+    stateful: false
+    reusable_scope: 所有品位分析场景
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+  - id: CAP02
+    name: 分组命中率统计
+    objective: 按分组列统计特征命中率和样本量
+    inputs: [DataFrame, 分组列, 特征列]
+    outputs: [分组统计表]
+    from_steps: [BP03]
+    deterministic: full
+    expert_judgement: []
+    stateful: false
+    reusable_scope: 通用统计
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+  - id: CAP03
+    name: 富集比计算
+    objective: 计算各特征在目标组相对基准组的富集比
+    inputs: [DataFrame, 分组列, 特征列, 基准组, 目标组]
+    outputs: [富集比列表(含解释)]
+    from_steps: [BP04]
+    deterministic: full
+    expert_judgement: [富集比阈值解释]
+    stateful: false
+    reusable_scope: 所有品位对比场景
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+
+architecture_allocation:
+  - capability: CAP01
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: cut_numeric_bins}
+    hitl: []
+  - capability: CAP02
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: calc_group_hit_rate}
+    hitl: []
+  - capability: CAP03
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: calc_feature_enrichment_ratio}
+    hitl: []
+  - capability: CAP01
+    decision: tool
+    rationale: 分箱含 IO 和结果组装，属完整任务
+    elements:
+      - {layer: tool, name: split_samples_by_threshold_tool}
+    hitl: []
+  - capability: CAP03
+    decision: tool
+    rationale: 富集比计算含 IO 和特征提取，属完整任务
+    elements:
+      - {layer: tool, name: calc_feature_enrichment_ratio_tool}
+    hitl: []
+
+refactor:
+  source: backend/app/ddprocessing/
+  as_is:
+    - {element: operators/grade_contrast.py, type: file, responsibility: 4 个品位对比算子}
+    - {element: tools/grade_contrast.py, type: file, responsibility: 2 个品位对比工具}
+  diagnosis:
+    - 算子定位正确，工具粒度合理，无需合并或拆分
+    - 需要新建 Skill 编排两个工具
+  mapping:
+    - {as_is: operators/grade_contrast.py 的所有算子, layer: operator, action: KEEP, to: 保留不动}
+    - {as_is: tools/grade_contrast.py 的 2 个工具, layer: tool, action: KEEP, to: 保留不动}
+    - {as_is: null, layer: skill, action: NEW, to: grade-contrast}
+  behavior_preservation: 行为不变
+  tests_disposition: []
+
+operators:
+  - name: cut_numeric_bins
+    category: Transform
+    capability: 按 Au 品位阈值分箱，添加 grade_bin 列
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: df, type: DataFrame}, {name: field, type: str, default: au_grade_numeric}, {name: bins, type: list}, {name: labels, type: list}]
+    output: [{name: df, type: DataFrame, description: 带 grade_bin 列}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [split_samples_by_threshold_tool, calc_feature_enrichment_ratio_tool]
+    decision: 已有 Operator，保持不动
+  - name: calc_group_hit_rate
+    category: Math
+    capability: 按分组列统计特征命中率和样本量
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算
+    input: [{name: df, type: DataFrame}, {name: group_col, type: str}, {name: feature_col, type: str}]
+    output: [{name: result, type: DataFrame, description: 含 total, hits, hit_rate 列}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [calc_feature_enrichment_ratio_tool]
+    decision: 已有 Operator，保持不动
+  - name: divide_with_zero_protect
+    category: Math
+    capability: 安全除法，分母为 0 时返回说明
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算
+    input: [{name: numerator, type: float}, {name: denominator, type: float}]
+    output: [{name: result, type: dict, description: 含 value 和可选的 reason}]
+    parameters: []
+    dependencies: []
+    side_effects: none
+    deterministic: true
+    called_by: [calc_feature_enrichment_ratio_tool]
+    decision: 已有 Operator，保持不动
+  - name: calc_feature_enrichment_ratio
+    category: Signal
+    capability: 计算各特征在目标组相对基准组的富集比
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: df, type: DataFrame}, {name: group_col, type: str}, {name: feature_cols, type: list}, {name: base_group, type: str}, {name: target_group, type: str}]
+    output: [{name: results, type: list, description: 富集比排序列表}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [calc_feature_enrichment_ratio_tool]
+    decision: 已有 Operator，保持不动
+
+tools:
+  - name: split_samples_by_threshold_tool
+    purpose: 按 Au 品位阈值将样品分箱统计
+    action: KEEP
+    inputs: [{name: dataset_id, type: str, source: state.active_dataset_id, derived: true}]
+    parameters: []
+    outputs: [{name: result, type: dict, description: 分箱分布}]
+    io: 读 CSV
+    state: 无
+    called_by: [grade-contrast]
+    decision: 已有 Tool，保持不动
+  - name: calc_feature_enrichment_ratio_tool
+    purpose: 计算各地质特征在高品位 vs 背景样品中的富集比
+    action: KEEP
+    inputs: [{name: dataset_id, type: str, source: state.active_dataset_id, derived: true}]
+    parameters: []
+    outputs: [{name: result, type: dict, description: 富集比列表}]
+    io: 读 CSV
+    state: 无
+    called_by: [grade-contrast]
+    decision: 已有 Tool，保持不动
+
+skills:
+  - name: grade-contrast
+    purpose: 按 Au 品位阈值分箱统计并计算各地质特征富集比
+    action: NEW
+    trigger: 用户完成特征提取后说"对比品位"、"跑富集比"、"看高品位特征"时
+    preconditions:
+      - 数据集已注册且 active_dataset_id 在 state 中可用
+    inputs: [active_dataset_id(从 state 读取)]
+    tools:
+      - {name: split_samples_by_threshold_tool, action: KEEP}
+      - {name: calc_feature_enrichment_ratio_tool, action: KEEP}
+    workflow: |
+      数据集就绪
+        ↓
+      split_samples_by_threshold_tool  ← 分箱统计
+        ↓
+      展示分箱分布
+        ↓
+      calc_feature_enrichment_ratio_tool ← 富集比计算
+        ↓
+      展示富集比结果(含解释)
+    branches: []
+    parameter_strategy: {}
+    hitl: []
+    retry: {}
+    validation: []
+    outputs: [分箱统计, 特征富集比列表]
+    references: []
+    decision: 品位对比含两个独立但关联的步骤，新建 Skill 编排
+
+parameter_flow: []
+
+decisions:
+  - id: ADR01
+    question: 品位对比工具是否需要合并？
+    decision: "否，保持 2 个独立工具"
+    reason: "分箱统计和富集比计算职责不同，粒度合理"
+    confirmed_by: HITL#1-R01
+  - id: ADR02
+    question: 是否需要新建 Skill？
+    decision: "是，新建 grade-contrast"
+    reason: "品位对比通常是矿化评价的前置步骤，有独立 Skill 更合理"
+    confirmed_by: HITL#1-R02
+
+development_tasks:
+  - id: GC01
+    layer: skill
+    task: 新建 grade-contrast/SKILL.md
+    depends_on: []
+    status: todo
+  - id: GC02
+    layer: registry
+    task: 确认 config.yaml 中 grade_contrast 工具已注册
+    depends_on: [GC01]
+    status: todo

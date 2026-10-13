@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "operator-invocation.schema.json",
+  "type": "object",
+  "required": [
+    "operator_ref",
+    "inputs",
+    "parameters"
+  ],
+  "properties": {
+    "operator_ref": {
+      "type": "string"
+    },
+    "inputs": {},
+    "parameters": {
+      "type": "object"
+    },
+    "state": {},
+    "execution_profile": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,532 @@
+manifest_version: '2.0'
+generated_at: '2026-09-07T00:00:00+08:00'
+feature:
+  name: data_ingestion
+  mode: new_feature
+  goal: 将用户上传的钻孔原始资料(DOCX/压缩包)结构化解析为 6 类标准数据表，产出结构化数据集供下游 QC 使用
+  user: 地质数据处理员通过 Agent 对话触发
+  trigger: 用户上传钻孔原始资料后要求"导入数据"、"结构化"、"解析钻孔"时
+  raw_inputs: [钻孔分层综合描述表 DOCX, 钻孔施工技术汇总表 DOCX, 钻孔采样登记及化验结果表 DOCX, 包含以上文件的压缩包(zip/rar/7z)]
+  final_outputs: [6 类标准数据表(钻孔信息/测斜/地质分层/采样化验/钻孔结构/地质事件), 汇总统计(总钻孔数、总进尺等), 已注册的结构化数据集]
+  success_criteria: [每个钻孔成功解析出 6 类标准表, 数据入库后 active_dataset_id 可用, 汇总统计正确(总钻孔数、总进尺、总分层数), 多钻孔上传时每个钻孔独立解析]
+  main_flow: [用户上传文件, Agent 识别文件类型和钻孔归属, 解析 DOCX 提取结构化数据, 构建 6 类标准数据表, 注册数据集, 展示汇总统计]
+  exception_scenarios: [缺少钻孔的某个文件(如只有 2 个), DOCX 格式不符预期, 压缩包损坏, 文件名无法识别钻孔编号, 同一钻孔文件重复上传]
+  human_decisions: [文件归类确认(自动识别有歧义时), 钻孔编号确认]
+  related_features:
+  - {质量检查(下游: 使用结构化数据集)}
+  - {地质定名审查(下游: 使用采样化验表和地质分层表)}
+  uncertainties:
+  - {id: R05, level: must, item: 新增数据类型扩展, agent_value: Tool 设计预留文件类别扩展点, user_reply: 按默认}
+  - {id: R04, level: must, item: OCR 不实现, agent_value: 预留接口，后续接入, user_reply: 按默认}
+business_process:
+  name: 钻孔数据接入与结构化
+  source: [前端 demo 功能说明文档, test_data/ZK3002 三个 DOCX 样本文件]
+  steps:
+  - id: BP01
+    name: 上传文件
+    actor: 用户
+    input: [DOCX 文件或压缩包]
+    output: [上传文件路径列表]
+    business_question: 将原始钻孔资料提交到系统
+    nature: 文件 IO
+    depends_on: []
+  - id: BP02
+    name: 文件识别归类
+    actor: 系统
+    input: [文件路径列表]
+    output: [钻孔编号到文件类别的映射]
+    business_question: 识别每个文件的钻孔归属和文件类型
+    nature: 确定性计算
+    depends_on: [BP01]
+  - id: BP03
+    name: DOCX 表格解析
+    actor: 系统
+    input: [DOCX 文件]
+    output: [结构化行数据]
+    business_question: 从 Word 表格中提取数据行
+    nature: 文件 IO + 计算
+    depends_on: [BP02]
+  - id: BP04
+    name: 6 类标准表构建
+    actor: 系统
+    input: [解析后行数据]
+    output: [6 类标准数据表]
+    business_question: 将原始行数据归类为规范的数据表
+    nature: 确定性计算
+    depends_on: [BP03]
+  - id: BP05
+    name: 汇总统计
+    actor: 系统
+    input: [6 类标准表]
+    output: [汇总统计指标]
+    business_question: 统计总钻孔数、总进尺等
+    nature: 确定性计算
+    depends_on: [BP04]
+  - id: BP06
+    name: 注册数据集
+    actor: 系统
+    input: [6 类标准表]
+    output: [注册后的 active_dataset_id]
+    business_question: 将结构化数据注册为下游可用数据集
+    nature: 文件 IO
+    depends_on: [BP04]
+capabilities:
+- id: CAP01
+  name: 文件归类
+  objective: 按文件名关键词识别钻孔归属和文件类型
+  inputs: [文件路径列表]
+  outputs:
+  - 钻孔编号: {文件类别: 文件路径}
+  from_steps: [BP02]
+  deterministic: partial
+  expert_judgement: [文件命名规则]
+  stateful: false
+  reusable_scope: 通用文件管理
+  evidence: {status: inferred, source: 用户需求}
+  uncertainties: []
+- id: CAP02
+  name: DOCX 表格解析
+  objective: 从 DOCX 文件中提取 Word 表格数据
+  inputs: [DOCX 文件路径]
+  outputs: [表格结构化数据]
+  from_steps: [BP03]
+  deterministic: partial
+  expert_judgement: [表结构识别规则]
+  stateful: false
+  reusable_scope: 通用文档解析
+  evidence: {status: inferred, source: 用户需求}
+  uncertainties: []
+- id: CAP03
+  name: 钻孔信息表构建
+  objective: 从施工汇总表提取钻孔基本信息和坐标
+  inputs: [解析后行数据]
+  outputs: [钻孔信息表 DataFrame]
+  from_steps: [BP04]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 仅数据接入
+  evidence: {status: inferred, source: 前端 demo mock 数据}
+  uncertainties: []
+- id: CAP04
+  name: 测斜记录表构建
+  objective: 从施工汇总表提取测斜记录
+  inputs: [解析后行数据]
+  outputs: [测斜记录表 DataFrame]
+  from_steps: [BP04]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 仅数据接入
+  evidence: {status: inferred, source: 前端 demo mock 数据}
+  uncertainties: []
+- id: CAP05
+  name: 地质分层表构建
+  objective: 从分层描述表提取地质分层数据
+  inputs: [解析后行数据]
+  outputs: [地质分层表 DataFrame]
+  from_steps: [BP04]
+  deterministic: full
+  expert_judgement: [岩性名称标准化]
+  stateful: false
+  reusable_scope: 仅数据接入
+  evidence: {status: inferred, source: 前端 demo mock 数据}
+  uncertainties: []
+- id: CAP06
+  name: 采样化验表构建
+  objective: 从采样登记表提取采样化验数据
+  inputs: [解析后行数据]
+  outputs: [采样化验表 DataFrame]
+  from_steps: [BP04]
+  deterministic: full
+  expert_judgement: [元素列动态识别]
+  stateful: false
+  reusable_scope: 仅数据接入
+  evidence: {status: inferred, source: 前端 demo mock 数据}
+  uncertainties: []
+- id: CAP07
+  name: 钻孔结构表构建
+  objective: 从施工汇总表提取钻孔结构数据
+  inputs: [解析后行数据]
+  outputs: [钻孔结构表 DataFrame]
+  from_steps: [BP04]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 仅数据接入
+  evidence: {status: inferred, source: 前端 demo mock 数据}
+  uncertainties: []
+- id: CAP08
+  name: 地质事件表构建
+  objective: 从分层描述表提取地质事件数据
+  inputs: [解析后行数据]
+  outputs: [地质事件表 DataFrame]
+  from_steps: [BP04]
+  deterministic: full
+  expert_judgement: [事件类型分类规则]
+  stateful: false
+  reusable_scope: 仅数据接入
+  evidence: {status: inferred, source: 前端 demo mock 数据}
+  uncertainties: []
+- id: CAP09
+  name: 多表汇总统计
+  objective: 跨 6 类标准表计算汇总统计指标
+  inputs: [6 类标准表]
+  outputs: [汇总统计 dict]
+  from_steps: [BP05]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 通用统计模式
+  evidence: {status: inferred, source: 前端 demo mock 数据}
+  uncertainties: []
+- id: CAP10
+  name: 数据集注册
+  objective: 将结构化数据表注册为数据集
+  inputs: [6 类标准表, dataset_id]
+  outputs: [注册后的数据集引用]
+  from_steps: [BP06]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 全流程共享
+  evidence: {status: known, source: 已有 repository}
+  uncertainties: []
+architecture_allocation:
+- capability: CAP01
+  decision: tool
+  rationale: 含文件 IO 和命名规则，属于 Tool 内部逻辑
+  elements:
+  - {layer: tool, name: run_data_ingestion}
+  hitl: []
+- capability: CAP02
+  decision: tool
+  rationale: 含文件 IO，属于 Tool 内部逻辑
+  elements:
+  - {layer: tool, name: run_data_ingestion}
+  hitl: []
+- capability: CAP03
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: build_hole_record_table}
+  hitl: []
+- capability: CAP04
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: build_survey_record_table}
+  hitl: []
+- capability: CAP05
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: build_geology_interval_table}
+  hitl: []
+- capability: CAP06
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: build_sample_assay_table}
+  hitl: []
+- capability: CAP07
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: build_hole_structure_table}
+  hitl: []
+- capability: CAP08
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: build_geological_event_table}
+  hitl: []
+- capability: CAP09
+  decision: operator
+  rationale: 纯计算，通用统计模式
+  elements:
+  - {layer: operator, name: summarize_structured_tables}
+  hitl: []
+- capability: CAP10
+  decision: tool
+  rationale: 含文件 IO
+  elements:
+  - {layer: tool, name: run_data_ingestion}
+  hitl: []
+operators:
+- name: build_hole_record_table
+  category: Transform
+  capability: 从施工汇总表的解析行数据构建钻孔信息表
+  action: NEW
+  scope: domain
+  layer_reason: 单一职责纯计算，将原始行数据按规则映射为标准表结构
+  input:
+  - {name: raw_rows, type: list, description: 从 DOCX 解析出的行数据}
+  output:
+  - {name: table, type: DataFrame, description: 钻孔信息表(hole_id, x: null, y: null, z: null, total_depth: null, exploration_line: null, dip: null, azimuth): null}
+  parameters: []
+  validation: [行数据非空]
+  algorithm: 按关键词提取字段 -> 构建 DataFrame
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  errors: [缺少必填字段 -> 跳过该字段]
+  called_by: [run_data_ingestion]
+  decision: 全新 Operator，数据接入核心
+  capabilities: [CAP03]
+- name: build_survey_record_table
+  category: Transform
+  capability: 从施工汇总表解析行数据构建测斜记录表
+  action: NEW
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: raw_rows, type: list}
+  output:
+  - {name: table, type: DataFrame, description: 测斜记录表(hole_id, from_depth: null, to_depth: null, inclination: null, azimuth): null}
+  parameters: []
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_data_ingestion]
+  decision: 全新 Operator
+  capabilities: [CAP04]
+- name: build_geology_interval_table
+  category: Transform
+  capability: 从分层描述表解析行数据构建地质分层表
+  action: NEW
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: raw_rows, type: list}
+  output:
+  - {name: table, type: DataFrame, description: 地质分层表(hole_id, layer_no: null, from_depth: null, to_depth: null, thickness: null, recovery: null, rock_name: null, description): null}
+  parameters: []
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_data_ingestion]
+  decision: 全新 Operator
+  capabilities: [CAP05]
+- name: build_sample_assay_table
+  category: Transform
+  capability: 从采样登记表解析行数据构建采样化验表
+  action: NEW
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: raw_rows, type: list}
+  output:
+  - {name: table, type: DataFrame, description: 采样化验表(hole_id, sample_no: null, from_depth: null, to_depth: null, sample_length: null, core_length: null, recovery: null, rock_name: null, 动态元素列): null}
+  parameters: []
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_data_ingestion]
+  decision: 全新 Operator，支持动态元素列
+  capabilities: [CAP06]
+- name: build_hole_structure_table
+  category: Transform
+  capability: 从施工汇总表解析行数据构建钻孔结构表
+  action: NEW
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: raw_rows, type: list}
+  output:
+  - {name: table, type: null, description: 钻孔结构表(hole_id, from_depth: null, to_depth: null, diameter: null, remark): null}
+  parameters: []
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_data_ingestion]
+  decision: 全新 Operator
+  capabilities: [CAP07]
+- name: build_geological_event_table
+  category: Transform
+  capability: 从分层描述表解析行数据构建地质事件表
+  action: NEW
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: raw_rows, type: list}
+  output:
+  - {name: null, type: DataFrame, description: 地质事件表(hole_id, depth: null, event_type: null, description): null}
+  parameters: []
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_data_ingestion]
+  decision: 全新 Operator
+  capabilities: [CAP08]
+- name: summarize_structured_tables
+  category: Math
+  capability: 跨 6 类标准表计算汇总统计指标
+  action: NEW
+  scope: generic
+  layer_reason: 纯计算，通用统计模式
+  input:
+  - name: tables
+    type: dict
+    description: {table_name: DataFrame}
+  output:
+  - {name: summary, type: dict, description: 含总钻孔数、总进尺、总分层数、总样品数、总测斜记录数、总地质事件数}
+  parameters: []
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_data_ingestion]
+  decision: 全新 Operator
+  capabilities: [CAP09]
+tools:
+- name: run_data_ingestion
+  purpose: 将用户上传的钻孔原始资料(DOCX/压缩包)解析为 6 类标准数据表并注册数据集
+  action: NEW
+  inputs:
+  - {name: file_paths, type: list, required: true, description: 上传的文件路径列表}
+  parameters:
+  - name: file_paths
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: required, skill: auto}
+    resolution: {primary: user}
+    reason: 用户上传的文件路径
+  - name: hole_mapping
+    placement: tool
+    class: user
+    default: null
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: optional, skill: auto}
+    resolution: {primary: user}
+    reason: 用户可手动指定钻孔编号与文件的映射关系，自动识别失败时使用
+  outputs:
+  - {name: dataset_id, type: str, description: 注册后的数据集 ID}
+  - {name: tables, type: dict, description: 6 类标准表}
+  - {name: summary, type: dict, description: 汇总统计}
+  modules:
+  - {name: classify_files, role: input_adapter, operator: null, description: 按文件名关键词识别归类}
+  - {name: parse_docx, role: input_adapter, operator: null, io: true, description: 读取 DOCX 提取表格数据}
+  - {name: build_hole_record_table, role: processing, operator: build_hole_record_table}
+  - {name: build_survey_record_table, role: processing, operator: build_survey_record_table}
+  - {name: build_geology_interval_table, role: processing, operator: build_geology_interval_table}
+  - {name: build_sample_assay_table, role: processing, operator: build_sample_assay_table}
+  - {name: build_hole_structure_table, role: processing, operator: build_hole_structure_table}
+  - {name: build_geological_event_table, role: processing, operator: build_geological_event_table}
+  - {name: summarize_structured_tables, role: processing, operator: summarize_structured_tables}
+  - {name: register_dataset, role: output, operator: null, io: true}
+  operators: [build_hole_record_table, build_survey_record_table, build_geology_interval_table, build_sample_assay_table, build_hole_structure_table, build_geological_event_table, summarize_structured_tables]
+  parameter_mapping: file_paths -> classify_files + parse_docx
+  io: 读 DOCX(Input Adapter)，写 CSV 快照(Output)
+  state: 无跨调用状态
+  validation: [file_paths 非空, 文件格式支持校验]
+  error_handling: {classify_files: 无法识别的文件 -> 提示用户手动指定, parse_docx: 解析失败 -> 跳过该文件继续, build_*: 数据为空 -> 返回空表}
+  result_qc: [汇总统计一致性检查]
+  side_effects: [写 CSV 快照]
+  called_by: [data-ingestion]
+  test_cases: [单钻孔 3 文件上传, 多钻孔上传, 压缩包上传, 文件归类歧义, DOCX 解析异常]
+  decision: 全新 Tool，替代现有 3 个 Mock 工具
+  capabilities: [CAP01, CAP02, CAP03, CAP04, CAP05, CAP06, CAP07, CAP08, CAP09, CAP10]
+skills:
+- name: data-ingestion
+  purpose: 将用户上传的钻孔原始资料结构化解析为 6 类标准数据表并注册数据集
+  action: NEW
+  trigger: 用户上传文件后要求"导入数据"、"结构化"、"解析钻孔"、"开始处理"时
+  preconditions: [文件已上传到 /mnt/user-data/uploads/, 上传文件包含至少一个钻孔的 DOCX 或压缩包]
+  inputs: [file_paths(用户上传的文件路径)]
+  tools:
+  - {name: run_data_ingestion, action: NEW}
+  workflow: "用户上传文件(DOCX/压缩包)\n  ↓\nrun_data_ingestion(file_paths)\n  ├── 自动识别文件类别和钻孔归属\n  ├── 解析 DOCX 表格\n  ├── 构建 6 类标准表\n  ├── 汇总统计\n  └── 注册数据集\n  ↓\n展示汇总统计(总钻孔数/总进尺/总分层数/总样品数)\n  ↓\nactive_dataset_id 就绪，可进入 QC\n"
+  branches:
+  - {condition: 文件自动识别有歧义, path: 暂停等待用户手动指定映射关系}
+  - {condition: 文件自动识别成功, path: 继续执行解析}
+  - {condition: 存在无法解析的文件, path: 跳过该文件，提示用户}
+  parameter_strategy:
+    file_paths: {resolution: user, rule: 用户上传的文件}
+    hole_mapping: {resolution: user, rule: 仅自动识别失败时用户手动指定}
+  hitl:
+  - {condition: 文件自动归类有歧义, ask: 展示无法识别的文件和候选分类，请用户指定, default: 跳过无法识别的文件}
+  retry: {run_data_ingestion: 不重试，提示用户修正文件后重试}
+  validation: [至少一个钻孔成功解析, 汇总统计非空]
+  outputs: [结构化数据集, 6 类标准表, 汇总统计]
+  references: [references/input_file_schema.md, references/table_field_definitions.md]
+  decision: 全新数据接入 Skill，替代现有 Mock 工具
+parameter_flow:
+- name: file_paths
+  owner: tool.run_data_ingestion
+  class: user
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: required, skill: auto}
+  resolution: {primary: user}
+- name: hole_mapping
+  owner: tool.run_data_ingestion
+  class: user
+  default: null
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: optional, skill: auto}
+  resolution: {primary: user}
+decisions:
+- {id: ADR01, question: 数据接入功能是否作为 new_feature 全新开发？, decision: 是, reason: 现有 data_ingestion 工具为 Mock 实现，无可重构的真实业务逻辑, confirmed_by: HITL#1-R01}
+- {id: ADR02, question: 6 类标准表的构建是否拆分为独立 Operator？, decision: 是，每个表一个 Operator, reason: 每个表的构建逻辑独立、可测试、可复用, confirmed_by: HITL#2a-O01}
+- {id: ADR03, question: OCR 功能是否本次实现？, decision: 否，预留接口, reason: 暂不实现，保留 ocr_hook 参数供后续接入, confirmed_by: HITL#1-R04}
+development_tasks:
+- id: DI01
+  layer: operator
+  task: 新建 build_hole_record_table Operator
+  depends_on: []
+  status: todo
+- id: DI02
+  layer: operator
+  task: 新建 build_survey_record_table Operator
+  depends_on: []
+  status: todo
+- id: DI03
+  layer: operator
+  task: 新建 build_geology_interval_table Operator
+  depends_on: []
+  status: todo
+- id: DI04
+  layer: operator
+  task: 新建 build_sample_assay_table Operator
+  depends_on: []
+  status: todo
+- id: DI05
+  layer: operator
+  task: 新建 build_hole_structure_table Operator
+  depends_on: []
+  status: todo
+- id: DI06
+  layer: operator
+  task: 新建 build_geological_event_table Operator
+  depends_on: []
+  status: todo
+- id: DI07
+  layer: operator
+  task: 新建 summarize_structured_tables Operator
+  depends_on: []
+  status: todo
+- id: DI08
+  layer: tool
+  task: 实现 run_data_ingestion Tool(DOCX 解析 + 6 表构建 + 注册)
+  depends_on: [DI01, DI02, DI03, DI04, DI05, DI06, DI07]
+  status: todo
+- id: DI09
+  layer: test
+  task: 为 7 个新 Operator 编写单元测试
+  depends_on: [DI01, DI02, DI03, DI04, DI05, DI06, DI07]
+  status: todo
+- id: DI10
+  layer: test
+  task: 为 run_data_ingestion 编写测试
+  depends_on: [DI08]
+  status: todo
+- id: DI11
+  layer: skill
+  task: 重写 data-ingestion/SKILL.md
+  depends_on: [DI08]
+  status: todo
+- id: DI12
+  layer: registry
+  task: 更新 config.yaml 注册新工具(替换旧 Mock 工具)
+  depends_on: [DI08, DI09, DI10, DI11]
+  status: todo

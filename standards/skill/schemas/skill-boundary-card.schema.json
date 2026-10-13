@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skill-boundary-card.schema.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "status",
+    "task_goal",
+    "why_skill",
+    "why_not_tool",
+    "why_not_workflow",
+    "why_not_agent_only",
+    "why_not_operator",
+    "main_candidates",
+    "final_decision",
+    "blockers"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "task_goal": {
+      "type": "string"
+    },
+    "why_skill": {
+      "type": "string"
+    },
+    "why_not_tool": {
+      "type": "string"
+    },
+    "why_not_workflow": {
+      "type": "string"
+    },
+    "why_not_agent_only": {
+      "type": "string"
+    },
+    "why_not_operator": {
+      "type": "string"
+    },
+    "main_candidates": {
+      "type": "array"
+    },
+    "final_decision": {
+      "type": "string"
+    },
+    "blockers": {
+      "type": "array"
+    }
+  }
+}

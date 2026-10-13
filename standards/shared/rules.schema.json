@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deepmine-rules.schema.json",
+  "type": "object",
+  "required": [
+    "version",
+    "purpose",
+    "rules"
+  ],
+  "properties": {
+    "version": {
+      "type": "string"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "level",
+          "title",
+          "applies_when",
+          "canonical_file",
+          "canonical_section",
+          "enforcement"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(META|OP|TOOL|SKILL)-[A-Z]+-[0-9]{3}$"
+          },
+          "level": {
+            "enum": [
+              "MUST",
+              "MUST_NOT",
+              "SHOULD",
+              "SHOULD_NOT",
+              "MAY"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "applies_when": {
+            "type": [
+              "string",
+              "object",
+              "array"
+            ]
+          },
+          "canonical_file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "canonical_section": {
+            "type": "string",
+            "minLength": 1
+          },
+          "enforcement": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "schema_validation",
+                "repository_static_check",
+                "repository_dynamic_test",
+                "runtime_integration_test",
+                "scientific_validation",
+                "coding_agent_decision",
+                "human_review",
+                "human_approval"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+# DDProcessing 质控规则注册表
+# 每条规则对应 operators/quality_rules.py 中的一个检测函数
+
+rules:
+  - rule_id: SAMPLE_LENGTH_001
+    rule_name: "样长=终止深度-起始深度"
+    module: sample_qc
+    tolerance_m: 0.01
+    risk_level: low
+    machine_fixable: true
+    expected_action: "自动修复样长，记录修复前后"
+    standard_basis: "采样规范/原始编录规则"
+
+  - rule_id: INTERVAL_CONTINUITY_001
+    rule_name: "孔段连续性 gap/overlap/duplicate"
+    module: sample_qc
+    tolerance_m: 0.01
+    risk_level: medium
+    machine_fixable: false
+    expected_action: "暂停，请求人工确认"
+    standard_basis: "原始编录/数据完整性规则"
+
+  - rule_id: CORE_LENGTH_001
+    rule_name: "岩矿心长不得大于样长"
+    module: sample_qc
+    tolerance_m: 0.01
+    risk_level: high
+    machine_fixable: false
+    expected_action: "暂停，请求人工确认"
+    standard_basis: "钻孔质量/岩心采取率规则"
+
+  - rule_id: COLLAR_COORD_001
+    rule_name: "孔位坐标量级/范围检查"
+    module: collar_qc
+    risk_level: high
+    machine_fixable: false
+    expected_action: "暂停，请求确认坐标系/投影带"
+    standard_basis: "地质矿产勘查测量规则"
+
+  - rule_id: SURVEY_XANGLE_001
+    rule_name: "X轴夹角范围检查"
+    module: survey_qc
+    risk_level: high
+    machine_fixable: false
+    expected_action: "暂停，请求人工确认"
+    standard_basis: "孔轨迹数据合理性规则"
+
+  - rule_id: LENGTH_CONSISTENCY_001
+    rule_name: "三表孔长一致性检查"
+    module: integrated_qc
+    tolerance_m: 0.05
+    risk_level: medium
+    machine_fixable: false
+    expected_action: "生成D1/D2/D3对比，请求确认"
+    standard_basis: "钻孔质量/数据一致性规则"
+
+  - rule_id: MINERAL_AU_001
+    rule_name: "Au阈值识别疑似矿化段"
+    module: mineralization
+    risk_level: review
+    machine_fixable: false
+    expected_action: "标记疑似矿化段"
+    standard_basis: "矿种规则/项目规则"

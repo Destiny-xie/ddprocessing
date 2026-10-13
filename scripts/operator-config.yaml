@@ -1,0 +1,56 @@
+# Operator 检查工具配置
+# 落地到真实仓库时，仅需修改此文件中的路径，无需改动检查逻辑。
+# 所有路径相对本标准包根目录（即本文件所在目录的上一级）。
+
+# Operator 源码根目录。指向 DDProcessing 业务算子层。
+operators_root: backend/app/ddprocessing/operators
+
+# 生成物输出目录（manifest 与 contract snapshot）。
+artifacts_dir: artifacts
+
+# 每个 operator 目录内约定的文件名。
+layout:
+  spec_file: operator.spec.yaml            # OperatorSpec，唯一契约事实来源
+  registry_file: registry.record.yaml      # RegistryRecord，唯一治理事实来源
+  boundary_card_file: boundary-card.yaml    # 公共化申请（可选，仅 public 需要）
+  change_record_glob: "changes/*.yaml"      # OperatorChangeRecord（可选）
+  impl_glob: "*.py"                          # 实现源码
+  tests_dir: tests                           # 测试目录
+
+# 依赖层级顺序（低 -> 高）。低层不得导入高层。
+scope_order:
+  - primitive
+  - common
+  - domain
+
+# 允许 operator 导入的高层禁止前缀（OP-BND-003 / OP-DEP-001）。
+forbidden_import_prefixes:
+  - tools
+  - tool
+  - skills
+  - skill
+  - workflow
+  - workflows
+  - agent
+  - agents
+  - runtime
+  - web
+  - storage
+
+# 判定外部 I/O 的禁止调用模式（OP-BND-003，启发式静态检查）。
+forbidden_io_calls:
+  - open
+  - requests
+  - urllib
+  - socket
+  - subprocess
+  - os.system
+  - os.environ
+  - boto3
+  - httpx
+  - pickle.load
+  - pickle.loads
+
+# base 测试标签（与 capability-test-matrix.yaml 对齐，此处为 CI 侧冗余校验用）。
+matrix_file: standards/operator/capability-test-matrix.yaml
+rules_file: standards/operator/rules.yaml

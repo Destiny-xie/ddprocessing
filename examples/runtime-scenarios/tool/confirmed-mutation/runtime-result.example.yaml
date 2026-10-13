@@ -1,0 +1,12 @@
+execution_state: completed
+completion_state: complete
+quality_state: not_applicable
+result:
+  subscription_id: "sub-3321"
+  status: "cancelled"
+  effective_at: "2026-06-30T23:59:59Z"
+error: null
+diagnostics:
+  - {level: info, code: CONFIRMATION_VERIFIED, message: "confirmation cfm-5521 bound to resolved intent"}
+execution_ref: "exec-cancel-3321"
+artifact_refs: []

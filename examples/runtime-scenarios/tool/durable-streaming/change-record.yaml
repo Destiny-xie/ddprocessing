@@ -1,0 +1,57 @@
+schema_version: '1.2'
+change_id: chg-geo-reproject-0003
+tool_id: geo.raster.reproject_batch
+from_version: 1.2.0
+to_version: 1.3.0
+change_type: minor
+decision: compatible_extend
+search_summary:
+  requested_goal: 增加流式进度与 durable 恢复能力。
+  main_candidates:
+  - tool_id: geo.raster.reproject_batch
+  rejected_candidates: []
+  lifecycle_relations: []
+layering_decision:
+  boundary: tool
+  rationale: Tool 只声明 durable/streaming 能力；任务持久化、恢复、背压和事件传输由 Runtime 实现。
+contract_snapshot_diff:
+  changed: true
+  details: 新增 streaming_contract 和 durable execution contract。
+  evidence:
+  - snapshots/geo.raster.reproject_batch/1.3.0.json
+operator_impact:
+  changed: false
+  details: 仍复用 geo.raster.reproject。
+  evidence:
+  - geo.raster.reproject@>=3.0,<4
+caller_impact:
+  changed: true
+  details: 回归 raster-pipeline workflow。
+  evidence:
+  - tests/workflows/test_raster_pipeline.py
+security_side_effect_impact:
+  changed: false
+  details: 写权限和 Artifact 持久化副作用保持显式。
+  evidence:
+  - tests/tools/test_raster_reproject_security.py
+artifact_projection_impact:
+  changed: true
+  details: 新增持久化 Artifact lineage 与流式进度投影。
+  evidence:
+  - tests/tools/test_raster_reproject_artifact.py
+tests:
+- id: scenario-streaming
+  status: passed
+  evidence:
+  - tests/tools/test_raster_reproject_stream.py
+migration:
+  required: false
+  steps: []
+rollback:
+  possible: true
+  steps:
+  - 回退调用绑定到 1.2.x；Runtime 停止启用 streaming。
+owner: team-geo-platform
+pending_approvals: []
+notes:
+- 场景示例。

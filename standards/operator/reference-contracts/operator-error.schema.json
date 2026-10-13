@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "operator-error.schema.json",
+  "type": "object",
+  "required": [
+    "error_type",
+    "error_code",
+    "message"
+  ],
+  "properties": {
+    "error_type": {
+      "type": "string"
+    },
+    "error_code": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "context": {
+      "type": "object"
+    },
+    "cause": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

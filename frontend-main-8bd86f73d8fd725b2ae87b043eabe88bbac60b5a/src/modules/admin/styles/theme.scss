@@ -1,0 +1,33 @@
+// Admin 模块独立主题 — 浅色运维控制台
+// 仅在 .admin-root 作用域内生效，不影响业务平台
+
+.admin-root {
+  --admin-sidebar-width: 220px;
+  --admin-sidebar-bg: var(--sidebar-bg);
+  --admin-sidebar-border: var(--sidebar-border);
+  --admin-sidebar-text: var(--sidebar-text);
+  --admin-sidebar-text-active: var(--sidebar-text-active);
+  --admin-sidebar-text-muted: var(--sidebar-text-muted);
+  --admin-sidebar-hover: var(--sidebar-bg-hover);
+  --admin-sidebar-active: var(--sidebar-bg-active);
+  --admin-sidebar-active-border: var(--color-primary);
+
+  --admin-header-height: 52px;
+  --admin-header-bg: color-mix(in srgb, var(--surface-bg) 88%, transparent);
+  --admin-header-border: var(--header-border);
+
+  --admin-content-bg: var(--content-bg);
+  --admin-content-pattern: radial-gradient(
+    circle at 1px 1px,
+    var(--border-default) 0.6px,
+    transparent 0
+  );
+
+  --admin-panel-bg: var(--surface-bg);
+  --admin-panel-border: var(--border-default);
+  --admin-panel-shadow: var(--surface-shadow-sm);
+  --admin-panel-radius: var(--radius-lg);
+
+  --admin-filter-bg: var(--bg-muted);
+  --admin-table-header-bg: var(--bg-subtle);
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tool-error.schema.json",
+  "title": "ToolError (Reference Contract)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "code",
+    "category",
+    "message",
+    "retryable"
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]+$"
+    },
+    "category": {
+      "enum": [
+        "request_contract",
+        "precondition",
+        "input_artifact",
+        "data_quality",
+        "operator_execution",
+        "external_dependency",
+        "permission",
+        "confirmation_required",
+        "resource",
+        "timeout",
+        "state_conflict",
+        "side_effect_conflict",
+        "artifact_persistence",
+        "internal"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1
+    },
+    "retryable": {
+      "type": "boolean"
+    },
+    "details": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "cause_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "trace_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

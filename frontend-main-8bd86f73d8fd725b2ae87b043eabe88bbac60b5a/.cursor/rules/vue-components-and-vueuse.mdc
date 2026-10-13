@@ -1,0 +1,52 @@
+---
+description: 组件选型：仓库封装 → Element Plus/VueUse → 市面现成包 → 手写；对齐 AGENTS.md
+globs: **/*.vue,**/*.ts
+alwaysApply: true
+---
+
+# 组件与工具优先级
+
+完整约定见仓库根目录 `AGENTS.md`。本规则为编码时的短清单。
+
+## 1. 产品形态（勿另造骨架）
+
+- **Portal 问答**：`ConversationAgentPanel` 为主
+- **Portal 分栏**：左对话 + 右 `WorkbenchPageLayout`（由 Workbench 数据开启）
+- **Admin**：`src/modules/admin/` 内布局与列表组件
+
+## 2. 选型顺序
+
+1. 仓库已有封装 → 2. Element Plus / VueUse → 3. **市面现成包**（npm/开源，Vue 3，用 CSS 变量包样式）→ 4. 手写
+
+**不存在** `MyTable` / `MyForm` / `MyDialog` / `MyPage`。基座直接用 Element Plus；能力不够时优先装现成库，禁止从零造轮子。
+
+有输入的表单：**一律** `el-dialog` + `el-form`（`src/styles/form.scss`），禁止 `ElMessageBox.prompt`。
+
+**共用抽组件**：空态、工具栏、分页、确认删除、上传区等重复块 → 提到 `src/components/` 或模块 `components/`；只出现一次且很短则留在页面。禁止同套 UI 复制粘贴。
+
+| 名称 | 用途 |
+|------|------|
+| `ConversationAgentPanel` | 对话区 |
+| `TiptapComposer` | 输入区 |
+| `HarnessConfirmationCard` | 二次确认 |
+| `AgentMarkdown` / `Agent*Card` | 消息渲染 |
+| `ArtifactPreviewDrawer` + `useArtifactPreview` | 产物预览 |
+| `useConversationWorkspace` / `useConversationSSE` | 会话与流 |
+| `WorkbenchPageLayout` 等 | 右侧结果卡片 |
+| `PlatformHeader` / `PlatformSidebar` | Portal 壳 |
+| `AdminListPage` / `AdminPageToolbar` 等 | 后台列表页 |
+
+```vue
+// ✅
+<ConversationAgentPanel ... />
+const { preview, download } = useArtifactPreview()
+
+// ❌ 不存在的封装 / 手写等价 dialog
+import MyDialog from '@/components/MyDialog/index.vue'
+```
+
+## 3. VueUse / 数据请求
+
+本地存储、防抖节流、窗口尺寸、剪贴板、滚动、媒体查询、事件监听、异步状态等，优先 `@vueuse/core`，勿手写同等逻辑。`vue` / `vue-router` / `@vueuse/core` 已自动导入。
+
+按需可加：`@tanstack/vue-query`（服务端状态缓存 / 失效刷新）、`@vueuse/router`（路由 query/params 双向绑定）。勿预装未用依赖。

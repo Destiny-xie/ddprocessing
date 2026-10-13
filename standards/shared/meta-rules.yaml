@@ -1,0 +1,188 @@
+version: '1.2'
+purpose: Shared meta rule index; full semantics are defined only in docs/dev-standards/00-meta-standard.md.
+rules:
+- id: META-GOV-001
+  level: MUST
+  title: 规范不是文档集合，而是控制系统
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-GOV-001
+  enforcement:
+  - human_review
+  - schema_validation
+- id: META-GOV-002
+  level: MUST
+  title: 一条规则一个规范事实源
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-GOV-002
+  enforcement:
+  - schema_validation
+  - repository_static_check
+- id: META-GOV-003
+  level: MUST
+  title: 规则等级
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-GOV-003
+  enforcement:
+  - schema_validation
+  - repository_static_check
+- id: META-GOV-004
+  level: MUST
+  title: 执行责任分类
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-GOV-004
+  enforcement:
+  - schema_validation
+  - repository_static_check
+- id: META-GOV-005
+  level: MUST_NOT
+  title: 人机权限边界
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-GOV-005
+  enforcement:
+  - coding_agent_decision
+  - human_review
+  - human_approval
+- id: META-FACT-001
+  level: MUST
+  title: 权威事实与生成事实分离
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-FACT-001
+  enforcement:
+  - schema_validation
+  - repository_static_check
+- id: META-LOAD-001
+  level: MUST
+  title: 渐进加载
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-LOAD-001
+  enforcement:
+  - repository_static_check
+  - coding_agent_decision
+- id: META-CI-001
+  level: MUST
+  title: 机器可判定规则进入 CI
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-CI-001
+  enforcement:
+  - repository_static_check
+  - repository_dynamic_test
+- id: META-CI-002
+  level: MUST
+  title: Fail closed
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-CI-002
+  enforcement:
+  - repository_dynamic_test
+  - human_review
+- id: META-CI-003
+  level: MUST
+  title: 验证门禁不得先修复后检查
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-CI-003
+  enforcement:
+  - repository_static_check
+  - repository_dynamic_test
+- id: META-CHG-001
+  level: MUST
+  title: 标准变更必须有 StandardChangeRecord
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-CHG-001
+  enforcement:
+  - schema_validation
+  - human_review
+- id: META-EVAL-001
+  level: MUST
+  title: 标准变更必须执行 Forward Conformance Eval
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-EVAL-001
+  enforcement:
+  - repository_dynamic_test
+  - human_review
+- id: META-REL-001
+  level: MUST
+  title: 标准发布必须自洽且可复现
+  applies_when: all
+  canonical_file: docs/dev-standards/00-meta-standard.md
+  canonical_section: META-REL-001
+  enforcement:
+  - repository_dynamic_test
+  - schema_validation
+- id: META-LAYER-001
+  level: MUST
+  title: Operator 层边界
+  applies_when: operator_or_cross_layer_decision
+  canonical_file: docs/dev-standards/10-layer-boundaries.md
+  canonical_section: META-LAYER-001
+  enforcement:
+  - coding_agent_decision
+  - repository_static_check
+  - human_review
+- id: META-LAYER-002
+  level: MUST
+  title: Tool 层边界
+  applies_when: tool_or_cross_layer_decision
+  canonical_file: docs/dev-standards/10-layer-boundaries.md
+  canonical_section: META-LAYER-002
+  enforcement:
+  - coding_agent_decision
+  - repository_static_check
+  - human_review
+- id: META-LAYER-003
+  level: MUST
+  title: Skill 层边界
+  applies_when: skill_or_cross_layer_decision
+  canonical_file: docs/dev-standards/10-layer-boundaries.md
+  canonical_section: META-LAYER-003
+  enforcement:
+  - coding_agent_decision
+  - repository_static_check
+  - human_review
+- id: META-LAYER-004
+  level: MUST
+  title: Workflow 层边界
+  applies_when: workflow_semantics_or_cross_layer_decision
+  canonical_file: docs/dev-standards/10-layer-boundaries.md
+  canonical_section: META-LAYER-004
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: META-LAYER-005
+  level: MUST
+  title: Agent 层边界
+  applies_when: agent_semantics_or_cross_layer_decision
+  canonical_file: docs/dev-standards/10-layer-boundaries.md
+  canonical_section: META-LAYER-005
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: META-LAYER-006
+  level: MUST
+  title: 依赖与调用方向
+  applies_when: all_layered_code
+  canonical_file: docs/dev-standards/10-layer-boundaries.md
+  canonical_section: META-LAYER-006
+  enforcement:
+  - repository_static_check
+  - coding_agent_decision
+- id: META-LAYER-007
+  level: MUST
+  title: 跨层迁移优先于例外
+  applies_when: cross_layer_conflict
+  canonical_file: docs/dev-standards/10-layer-boundaries.md
+  canonical_section: META-LAYER-007
+  enforcement:
+  - coding_agent_decision
+  - human_review
+  - human_approval

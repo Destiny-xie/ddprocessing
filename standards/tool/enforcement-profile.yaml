@@ -1,0 +1,15 @@
+schema_version: 1
+layer: tool
+inherits: standards/shared/enforcement.yaml
+required_enforcement_types:
+- schema_validation
+- repository_static_check
+- repository_dynamic_test
+- runtime_integration_test
+- scientific_validation
+- coding_agent_decision
+- human_review
+- human_approval
+notes:
+- Layer profile only declares required responsibilities; shared enforcement.yaml remains
+  the sole authority for meanings and result semantics.

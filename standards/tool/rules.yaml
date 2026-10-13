@@ -1,0 +1,727 @@
+version: 2.4-integrated-v1.2
+purpose: Tool rule index; full semantics are defined only in canonical_file/canonical_section.
+rules:
+- id: TOOL-GOV-001
+  level: MUST
+  title: 规范等级
+  applies_when: gov
+  canonical_file: docs/dev-standards/tool/00-core-governance.md
+  canonical_section: TOOL-GOV-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-GOV-002
+  level: MUST
+  title: Coding Agent 权限边界
+  applies_when: gov
+  canonical_file: docs/dev-standards/tool/00-core-governance.md
+  canonical_section: TOOL-GOV-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+  - human_approval
+- id: TOOL-GOV-003
+  level: MUST
+  title: 一类事实一个权威来源
+  applies_when: gov
+  canonical_file: docs/dev-standards/tool/00-core-governance.md
+  canonical_section: TOOL-GOV-003
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-GOV-004
+  level: MUST_NOT
+  title: 生成物不可手工维护
+  applies_when: gov
+  canonical_file: docs/dev-standards/tool/00-core-governance.md
+  canonical_section: TOOL-GOV-004
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-GOV-005
+  level: MUST
+  title: 公共变更治理
+  applies_when: gov
+  canonical_file: docs/dev-standards/tool/00-core-governance.md
+  canonical_section: TOOL-GOV-005
+  enforcement:
+  - coding_agent_decision
+  - human_review
+  - human_approval
+- id: TOOL-GOV-006
+  level: SHOULD
+  title: 公共化准入
+  applies_when: gov
+  canonical_file: docs/dev-standards/tool/00-core-governance.md
+  canonical_section: TOOL-GOV-006
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-ID-001
+  level: MUST
+  title: 稳定 Tool ID
+  applies_when: id
+  canonical_file: docs/dev-standards/tool/00-core-governance.md
+  canonical_section: TOOL-ID-001
+  enforcement:
+  - repository_static_check
+- id: TOOL-ID-002
+  level: MUST
+  title: 已发布 ID 永不复用
+  applies_when: id
+  canonical_file: docs/dev-standards/tool/00-core-governance.md
+  canonical_section: TOOL-ID-002
+  enforcement:
+  - repository_static_check
+- id: TOOL-LFC-001
+  level: MUST
+  title: 生命周期需人工批准
+  applies_when: lfc
+  canonical_file: docs/dev-standards/tool/00-core-governance.md
+  canonical_section: TOOL-LFC-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+  - human_approval
+- id: TOOL-BND-001
+  level: MUST
+  title: 单一稳定业务目标
+  applies_when: bnd
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-BND-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-BND-002
+  level: MUST
+  title: Tool 与 Operator 判定
+  applies_when: bnd
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-BND-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-ARCH-001
+  level: MUST
+  title: Tool Core 职责
+  applies_when: arch
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-ARCH-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-ARCH-002
+  level: MUST
+  title: Tool Core 禁止高层职责
+  applies_when: arch
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-ARCH-002
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-ARCH-003
+  level: MUST
+  title: Runtime Adapter 职责
+  applies_when: arch
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-ARCH-003
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-ARCH-004
+  level: MUST
+  title: Binding / Exposure 职责
+  applies_when: arch
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-ARCH-004
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-BND-003
+  level: SHOULD
+  title: 动态 Tool 组合上移 Skill
+  applies_when: bnd
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-BND-003
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-BND-004
+  level: MUST
+  title: 长期状态流程上移 Workflow
+  applies_when: bnd
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-BND-004
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-BND-005
+  level: MUST
+  title: 目标理解和计划上移 Agent
+  applies_when: bnd
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-BND-005
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-BND-006
+  level: MUST_NOT
+  title: 默认禁止公共 Tool 调平级公共 Tool
+  applies_when: bnd
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-BND-006
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-BND-007
+  level: MUST_NOT
+  title: 不得把算法藏在 Core
+  applies_when: bnd
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-BND-007
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-BND-008
+  level: MUST_NOT
+  title: 禁止隐藏上下文
+  applies_when: bnd
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-BND-008
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-BND-009
+  level: MUST
+  title: 固定步骤准入
+  applies_when: bnd
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-BND-009
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-DEP-001
+  level: MUST
+  title: 分层依赖单向
+  applies_when: dep
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-DEP-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-OP-001
+  level: MUST
+  title: 公共 Operator 依赖完整声明
+  applies_when: op
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-OP-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-OP-002
+  level: MUST_NOT
+  title: 禁止私有依赖与静默 fallback
+  applies_when: op
+  canonical_file: docs/dev-standards/tool/10-boundary-architecture.md
+  canonical_section: TOOL-OP-002
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-DIS-001
+  level: MUST
+  title: Manifest first
+  applies_when: dis
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-DIS-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-DIS-002
+  level: MUST
+  title: 充分检索闭环
+  applies_when: dis
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-DIS-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-DIS-003
+  level: MUST
+  title: 固定决策枚举
+  applies_when: dis
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-DIS-003
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-DIS-004
+  level: MUST
+  title: 只记录主要候选
+  applies_when: dis
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-DIS-004
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-CTR-001
+  level: MUST
+  title: 公共 Request/Result/Error 结构化
+  applies_when: ctr
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-CTR-001
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-CTR-002
+  level: SHOULD
+  title: 公共输入严格校验
+  applies_when: ctr
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-CTR-002
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-CTR-003
+  level: MUST
+  title: 参数来源与实际执行参数可追踪
+  applies_when: ctr
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-CTR-003
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-CTR-004
+  level: MUST
+  title: 语义转换必须显式
+  applies_when: ctr
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-CTR-004
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-CTR-005
+  level: MUST
+  title: 前置、后置和结果语义进入合同
+  applies_when: ctr
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-CTR-005
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-CTR-006
+  level: MUST
+  title: Applicability / Preflight 无业务副作用
+  applies_when: ctr
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-CTR-006
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-STATE-001
+  level: MUST
+  title: 三类状态正交
+  applies_when: state
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-STATE-001
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-CAP-001
+  level: MUST
+  title: Capability 声明真实
+  applies_when: cap
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-CAP-001
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-CTR-007
+  level: MUST
+  title: ToolSpec 为业务契约事实源
+  applies_when: ctr
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-CTR-007
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-RUNTIME-001
+  level: MUST
+  title: Runtime Envelope 不进入 Core 业务合同
+  applies_when: runtime
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-RUNTIME-001
+  enforcement:
+  - human_review
+- id: TOOL-ERR-001
+  level: MUST
+  title: 稳定 ToolError
+  applies_when: err
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-ERR-001
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-ERR-002
+  level: MUST
+  title: OperatorError 显式映射
+  applies_when: err
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-ERR-002
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-ERR-003
+  level: MUST_NOT
+  title: 失败不得编码为成功结果
+  applies_when: err
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-ERR-003
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-FACT-001
+  level: MUST
+  title: ImplementationFacts 从源码生成
+  applies_when: fact
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-FACT-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-FACT-002
+  level: MUST
+  title: Contract snapshot 从批准契约生成
+  applies_when: fact
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-FACT-002
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-MAN-001
+  level: MUST
+  title: Manifest / Catalog 为派生投影
+  applies_when: man
+  canonical_file: docs/dev-standards/tool/20-discovery-contract.md
+  canonical_section: TOOL-MAN-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-RUN-001
+  level: MUST
+  title: Execution contract 显式
+  applies_when: run
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-RUN-001
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-SEC-001
+  level: MUST
+  title: 权限由 Runtime 强制
+  applies_when: sec
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-SEC-001
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-SEC-002
+  level: MUST_NOT
+  title: Core 不直接读取凭证
+  applies_when: sec
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-SEC-002
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-SEC-003
+  level: MUST_NOT
+  title: 不可信外部内容不成为控制指令
+  applies_when: sec
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-SEC-003
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-CONFIRM-001
+  level: MUST
+  title: Confirmation 绑定最终执行意图
+  applies_when: confirm
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-CONFIRM-001
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-SIDE-001
+  level: MUST
+  title: 副作用完整声明
+  applies_when: side
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-SIDE-001
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-SIDE-002
+  level: MUST
+  title: 幂等与 replay 语义显式
+  applies_when: side
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-SIDE-002
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-SIDE-003
+  level: MUST
+  title: 并发冲突显式处理
+  applies_when: side
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-SIDE-003
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-SIDE-004
+  level: MUST
+  title: 回滚/补偿能力不可虚构
+  applies_when: side
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-SIDE-004
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-RETRY-001
+  level: MUST
+  title: 重试不改变业务语义
+  applies_when: retry
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-RETRY-001
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-RETRY-002
+  level: MUST
+  title: 每次实际尝试唯一记录
+  applies_when: retry
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-RETRY-002
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-RUN-002
+  level: MUST
+  title: Cancel 行为进入执行合同
+  applies_when: run
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-RUN-002
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-RUN-003
+  level: MUST
+  title: Streaming 单独建模
+  applies_when: run
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-RUN-003
+  enforcement:
+  - runtime_integration_test
+- id: TOOL-STATE-002
+  level: MUST
+  title: 跨调用状态使用显式引用
+  applies_when: state
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-STATE-002
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-STATE-003
+  level: MUST_NOT
+  title: 禁止隐藏跨调用状态
+  applies_when: state
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-STATE-003
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-ART-001
+  level: MUST
+  title: Core 只产生 ArtifactCandidate
+  applies_when: art
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-ART-001
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-ART-002
+  level: MUST
+  title: Persisted Artifact 有 revision/hash
+  applies_when: art
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-ART-002
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-ART-003
+  level: MUST
+  title: Lineage 可追踪
+  applies_when: art
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-ART-003
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-OBS-001
+  level: MUST
+  title: ExecutionRecord 完整且最小化
+  applies_when: obs
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-OBS-001
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+- id: TOOL-PROJ-001
+  level: MUST_NOT
+  title: Tool Core 不输出固定 UI
+  applies_when: proj
+  canonical_file: docs/dev-standards/tool/30-runtime-security-state.md
+  canonical_section: TOOL-PROJ-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-VER-001
+  level: MUST
+  title: 兼容性比较完整公共合同
+  applies_when: ver
+  canonical_file: docs/dev-standards/tool/40-version-lifecycle.md
+  canonical_section: TOOL-VER-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-VER-002
+  level: MUST
+  title: Patch / Minor / Major 判定
+  applies_when: ver
+  canonical_file: docs/dev-standards/tool/40-version-lifecycle.md
+  canonical_section: TOOL-VER-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-VER-003
+  level: MUST
+  title: 业务目标变化新建 Tool
+  applies_when: ver
+  canonical_file: docs/dev-standards/tool/40-version-lifecycle.md
+  canonical_section: TOOL-VER-003
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-VER-004
+  level: MUST
+  title: Operator 替换仍需 Tool 兼容性验证
+  applies_when: ver
+  canonical_file: docs/dev-standards/tool/40-version-lifecycle.md
+  canonical_section: TOOL-VER-004
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-LFC-002
+  level: MUST
+  title: Deprecated / Removed 必须有迁移证据
+  applies_when: lfc
+  canonical_file: docs/dev-standards/tool/40-version-lifecycle.md
+  canonical_section: TOOL-LFC-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+  - human_approval
+- id: TOOL-CHG-001
+  level: MUST
+  title: ToolChangeRecord
+  applies_when: chg
+  canonical_file: docs/dev-standards/tool/40-version-lifecycle.md
+  canonical_section: TOOL-CHG-001
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-CHG-002
+  level: MUST
+  title: Blocked 条件
+  applies_when: chg
+  canonical_file: docs/dev-standards/tool/40-version-lifecycle.md
+  canonical_section: TOOL-CHG-002
+  enforcement:
+  - coding_agent_decision
+  - human_review
+- id: TOOL-TST-001
+  level: MUST
+  title: 公共 Tool 基础测试
+  applies_when: tst
+  canonical_file: docs/dev-standards/tool/50-testing-ci.md
+  canonical_section: TOOL-TST-001
+  enforcement:
+  - repository_dynamic_test
+- id: TOOL-TST-002
+  level: MUST
+  title: Capability 触发测试
+  applies_when: tst
+  canonical_file: docs/dev-standards/tool/50-testing-ci.md
+  canonical_section: TOOL-TST-002
+  enforcement:
+  - repository_dynamic_test
+- id: TOOL-TST-003
+  level: MUST
+  title: 真实调用方回归
+  applies_when: tst
+  canonical_file: docs/dev-standards/tool/50-testing-ci.md
+  canonical_section: TOOL-TST-003
+  enforcement:
+  - repository_dynamic_test
+- id: TOOL-TST-004
+  level: MUST
+  title: 科学领域独立验证
+  applies_when: tst
+  canonical_file: docs/dev-standards/tool/50-testing-ci.md
+  canonical_section: TOOL-TST-004
+  enforcement:
+  - scientific_validation
+  - human_review
+- id: TOOL-TST-005
+  level: MUST
+  title: Runtime Scenario 闭环
+  applies_when: tst
+  canonical_file: docs/dev-standards/tool/50-testing-ci.md
+  canonical_section: TOOL-TST-005
+  enforcement:
+  - schema_validation
+  - runtime_integration_test
+  - repository_dynamic_test
+- id: TOOL-CI-001
+  level: MUST
+  title: 可机器判定规则自动化
+  applies_when: ci
+  canonical_file: docs/dev-standards/tool/50-testing-ci.md
+  canonical_section: TOOL-CI-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-CI-002
+  level: MUST
+  title: 语义判断保留人工责任
+  applies_when: ci
+  canonical_file: docs/dev-standards/tool/50-testing-ci.md
+  canonical_section: TOOL-CI-002
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-CI-003
+  level: MUST
+  title: 结构化验收结果
+  applies_when: ci
+  canonical_file: docs/dev-standards/tool/50-testing-ci.md
+  canonical_section: TOOL-CI-003
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-META-001
+  level: MUST
+  title: Machine config 必须通过 Schema
+  applies_when: meta
+  canonical_file: docs/dev-standards/tool/50-testing-ci.md
+  canonical_section: TOOL-META-001
+  enforcement:
+  - repository_static_check
+  - human_review
+- id: TOOL-META-002
+  level: MUST
+  title: Rule ID 与引用可解析
+  applies_when: meta
+  canonical_file: docs/dev-standards/tool/50-testing-ci.md
+  canonical_section: TOOL-META-002
+  enforcement:
+  - repository_static_check
+  - human_review

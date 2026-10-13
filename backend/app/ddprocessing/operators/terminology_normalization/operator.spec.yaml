@@ -1,0 +1,75 @@
+schema_version: "1.0"
+identity:
+  operator_id: ddprocessing.terminology_normalization
+  version: 0.1.0
+contract:
+  goal: Deterministically normalize known geological term variants while preserving source text and emitting replacement spans.
+  non_goals:
+    - Discover unknown terminology or infer geological meaning.
+    - Read datasets or persist artifacts.
+    - Modify caller-owned inputs.
+  applicable_when:
+    - A reviewed alias-to-canonical dictionary is available.
+  not_applicable_when:
+    - The task requires semantic inference beyond literal terminology mapping.
+  inputs:
+    type: object
+    schema:
+      value: nullable text-like value
+      domain_mappings: mapping of domain names to alias-to-canonical mappings
+    invalid_and_missing_rules:
+      - Reject empty aliases or canonical terms.
+      - Reject conflicting aliases and non-idempotent mapping chains.
+  parameters: {}
+  outputs:
+    type: object
+    schema:
+      normalized_text: surface-preserving normalized text
+      changes: ordered non-overlapping replacement spans with domain provenance
+    result_semantics: Returns a new immutable result; the caller input is never modified.
+  aliasing:
+    mutates_inputs: false
+    in_place_supported: false
+    output_aliases_input: false
+  errors:
+    - type: ContractError
+      error_code: TERMINOLOGY_CONTRACT_INVALID
+      when: Empty terms, conflicting aliases, or non-idempotent mapping chains are supplied.
+  state:
+    mode: stateless_compute
+    persistent: false
+  reproducibility:
+    level: deterministic_exact
+    ordering: leftmost-longest with stable lexical tie-breaking
+  randomness:
+    used: false
+  execution_profile:
+    mode: inline
+    backend: python-cpu
+  dependencies:
+    runtime: Python standard library only
+  capabilities:
+    numeric: false
+    tensor: false
+    stochastic: false
+    supports_gpu: false
+    scientific_domain: false
+    resource_intensive: false
+    in_place: false
+    streaming: false
+    model_based: false
+  diagnostics:
+    emits_change_spans: true
+algorithm:
+  name: conservative Unicode normalization plus leftmost-longest literal matching
+  complexity: O(text_length * dictionary_size) for the MVP dictionary scale
+  safety_rules:
+    - Do not replace an alias already embedded in its longer canonical term.
+    - Reject conflicts and mapping chains before processing.
+public_api:
+  public_symbol: normalize_text
+  invocation_protocol: Python functions prepare_lexicon_entries and normalize_text
+  result_protocol: Immutable dataclasses NormalizedText and TerminologyChange
+documentation:
+  source: operator.py
+  mvp_dictionary_scale: 67 entries

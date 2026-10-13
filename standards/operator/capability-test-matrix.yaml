@@ -1,0 +1,78 @@
+version: 2.4-integrated
+base_tests:
+- contract
+- typical
+- boundary
+- invalid_input_and_error
+- output_schema_and_semantics
+- input_mutation
+- reproducibility
+capabilities:
+  stateful:
+  - state_transition_semantics
+  - readonly_vs_update_boundary
+  - hidden_mutation
+  persistent_state:
+  - serialization_roundtrip
+  - same_major_compatible_load
+  - incompatible_state_failure
+  - untrusted_state_rejection
+  numeric:
+  - nan_inf
+  - dtype
+  - numeric_tolerance
+  - boundary_stability
+  tensor:
+  - shape
+  - device
+  - copy_view_alias
+  - gradient_or_no_gradient
+  stochastic:
+  - seed_semantics
+  - rng_state_consumption
+  - concurrent_randomness
+  - statistical_bounds
+  supports_gpu:
+  - device_switch
+  - cross_hardware_tolerance
+  - missing_dependency_failure
+  scientific_domain:
+  - golden_or_reference_validation
+  - profile_version
+  - known_failure_cases
+  resource_intensive:
+  - performance_baseline
+  - resource_limit
+  - input_scale_growth
+  in_place:
+  - explicit_opt_in
+  - mutation_scope
+  - shared_memory
+  - caller_risk_regression
+  streaming:
+  - chunk_order
+  - chunk_size
+  - merge_semantics
+  - whole_input_comparison
+  model_based:
+  - train_eval_mode
+  - model_state_change
+  - dropout_batchnorm
+  - model_and_state_version
+risk_tier:
+  standard: []
+  scientific_critical:
+  - independent_traceable_domain_evidence
+  platform_critical:
+  - multi_caller_regression
+  - compatibility_impact_analysis
+  - stable_environment_performance_evidence
+change_type:
+  bug_fix:
+  - minimal_reproduction
+  public_api_refactor:
+  - characterization_without_freezing_known_bug
+  geometry_time_interval_ordering:
+  - property_or_metamorphic
+  first_tool_integration:
+  - real_tool_contract_regression

@@ -1,0 +1,18 @@
+schema_version: "1.0"
+operator_id: ddprocessing.terminology_normalization
+governance:
+  visibility: public
+  scope: domain
+  lifecycle: experimental
+  risk_tier: standard
+owner:
+  team: ddprocessing
+approval:
+  status: pending
+  approved_by: null
+  approved_at: null
+deprecation:
+  deprecated_since: null
+  replaced_by: null
+notes:
+  - Candidate implementation for MVP terminology normalization; public promotion requires human approval.

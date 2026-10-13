@@ -1,0 +1,59 @@
+schema_version: '1.2'
+change_id: chg-geo-summary-0001
+tool_id: geo.dataset.summary
+from_version: null
+to_version: 1.0.0
+change_type: new
+decision: new_tool
+search_summary:
+  requested_goal: 只读汇总数据集空间与时间范围。
+  main_candidates:
+  - tool_id: geo.dataset.export
+  rejected_candidates:
+  - tool_id: geo.dataset.export
+    reason: 导出会产生 Artifact 与副作用，业务目标不同。
+  lifecycle_relations: []
+layering_decision:
+  boundary: tool
+  rationale: 单一只读业务目标；bbox 计算下沉公共 Operator。
+contract_snapshot_diff:
+  changed: true
+  details: 新增首版公共合同。
+  evidence:
+  - snapshots/geo.dataset.summary/1.0.0.json
+operator_impact:
+  changed: true
+  details: 新增 geo.bbox.compute 依赖。
+  evidence:
+  - geo.bbox.compute@>=1.2,<2
+caller_impact:
+  changed: true
+  details: 新增 Skill 调用路径。
+  evidence:
+  - tests/skills/test_dataset_overview.py
+security_side_effect_impact:
+  changed: true
+  details: 新增 dataset:read 权限，无写副作用。
+  evidence:
+  - tests/tools/test_dataset_summary_permissions.py
+artifact_projection_impact:
+  changed: false
+  details: 不产生 Artifact。
+  evidence:
+  - tests/tools/test_dataset_summary_contract.py
+tests:
+- id: scenario-contract
+  status: passed
+  evidence:
+  - tests/tools/test_dataset_summary_contract.py
+migration:
+  required: false
+  steps: []
+rollback:
+  possible: true
+  steps:
+  - 撤销 Registry 暴露。
+owner: team-geo-platform
+pending_approvals: []
+notes:
+- 场景示例。

@@ -1,0 +1,15 @@
+schema_version: '1.0'
+skill_id: example.dataset_quality_review
+version: 0.1.0
+entrypoint_name: dataset-quality-review
+visibility: public
+scope: domain
+domain: example_data_governance
+lifecycle: experimental
+risk_tier: low
+owner: example-data-platform
+approval:
+  status: pending
+  approved_by: null
+  approved_at: null
+replaced_by: null

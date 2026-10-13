@@ -1,0 +1,151 @@
+version: 1.0-integrated-v1.2
+policy:
+- Load Rule IDs phase by phase.
+- Resolve canonical sections through rules.yaml.
+- Do not load all references or all Skill rules at startup.
+- Unresolved required facts or triggers block completion.
+bootstrap:
+- AGENTS.md
+- src/skills/AGENTS.md
+- .agents/skills/skill-development/SKILL.md
+always_on_rules:
+- SKILL-GOV-001
+- SKILL-GOV-002
+- SKILL-GOV-003
+- SKILL-GOV-004
+task_types:
+  create:
+  - discovery
+  - boundary
+  - contract
+  - implementation
+  - verification
+  - governance
+  extend:
+  - discovery
+  - boundary
+  - contract
+  - implementation
+  - verification
+  - governance
+  refactor:
+  - discovery
+  - boundary
+  - implementation
+  - verification
+  - governance
+  review:
+  - discovery
+  - boundary
+  - contract
+  - verification
+  - governance
+phases:
+  discovery:
+    always_rules:
+    - SKILL-DIS-001
+    - SKILL-DIS-002
+    - SKILL-DIS-003
+  boundary:
+    always_rules:
+    - SKILL-GOV-005
+    - SKILL-BND-001
+    - SKILL-BND-002
+    - SKILL-BND-003
+    - SKILL-BND-004
+    - SKILL-BND-005
+    - SKILL-BND-006
+    - SKILL-COMP-001
+    - SKILL-COMP-002
+    - SKILL-COMP-003
+    - SKILL-COMP-004
+    - SKILL-COMP-005
+    - SKILL-ID-001
+  contract:
+    always_rules:
+    - SKILL-CTR-001
+    - SKILL-CTR-002
+    - SKILL-TRG-001
+    - SKILL-TRG-002
+    - SKILL-OUT-001
+    - SKILL-CTX-001
+    - SKILL-CTX-002
+    - SKILL-CTX-003
+    - SKILL-CTX-004
+    - SKILL-CTX-005
+    - SKILL-CTX-006
+    - SKILL-ERR-001
+    - SKILL-ERR-002
+  implementation:
+    always_rules:
+    - SKILL-RES-001
+    - SKILL-RES-002
+    - SKILL-RES-003
+    - SKILL-RES-004
+    - SKILL-RES-005
+    - SKILL-RES-006
+    - SKILL-SEC-001
+    - SKILL-SEC-002
+  verification:
+    always_rules:
+    - SKILL-TST-001
+    - SKILL-TST-002
+    - SKILL-TST-003
+    - SKILL-TST-004
+    - SKILL-TST-005
+    - SKILL-TST-006
+    - SKILL-CI-001
+    - SKILL-CI-002
+    - SKILL-CI-003
+  governance:
+    always_rules:
+    - SKILL-GOV-001
+    - SKILL-GOV-002
+    - SKILL-GOV-003
+    - SKILL-GOV-004
+    - SKILL-GOV-005
+    - SKILL-VER-001
+    - SKILL-VER-002
+    - SKILL-VER-003
+    - SKILL-LFC-001
+    - SKILL-LFC-002
+    - SKILL-CHG-001
+    - SKILL-CHG-002
+    - SKILL-META-001
+conditional_rules:
+  dynamic_tool_selection:
+  - SKILL-COMP-001
+  - SKILL-COMP-002
+  - SKILL-COMP-003
+  - SKILL-COMP-004
+  - SKILL-COMP-005
+  uses_references:
+  - SKILL-RES-001
+  - SKILL-RES-002
+  - SKILL-CTX-002
+  - SKILL-CTX-004
+  - SKILL-TST-003
+  uses_scripts:
+  - SKILL-RES-003
+  - SKILL-RES-004
+  - SKILL-SEC-001
+  - SKILL-TST-004
+  uses_assets:
+  - SKILL-RES-005
+  - SKILL-RES-006
+  - SKILL-SEC-001
+  - SKILL-TST-003
+  security_sensitive_or_untrusted_content:
+  - SKILL-SEC-001
+  - SKILL-SEC-002
+  - SKILL-TST-005
+  public_contract_change:
+  - SKILL-VER-001
+  - SKILL-VER-002
+  - SKILL-VER-003
+  - SKILL-CHG-001
+  - SKILL-CHG-002
+  lifecycle_change:
+  - SKILL-LFC-001
+  - SKILL-LFC-002
+unresolved_trigger_behavior: blocked

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "candidate_name",
+    "calculation_goal",
+    "decision"
+  ],
+  "properties": {
+    "schema_version": {},
+    "candidate_name": {
+      "type": "string"
+    },
+    "calculation_goal": {
+      "type": "string"
+    },
+    "decision": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": true
+}

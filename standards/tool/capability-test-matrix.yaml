@@ -1,0 +1,188 @@
+schema_version: '1.3'
+baseline:
+  applies_to: public_tool
+  required_tests:
+  - request_schema
+  - result_schema
+  - normal_input
+  - empty_missing_invalid_boundary_input
+  - preconditions
+  - parameter_provenance
+  - executed_parameters
+  - operator_input_mapping
+  - operator_output_mapping
+  - operator_error_to_tool_error
+  - public_api_contract
+  - contract_snapshot
+  - manifest_generation_consistency
+  required_scenarios: []
+capabilities:
+  dynamic_assessment:
+    when: true
+    required_tests:
+    - assess_has_no_business_side_effect
+    - assess_missing_conditions
+    - assess_vs_execute_consistency
+    required_scenarios:
+    - dynamic-assessment
+  external_io:
+    when: true
+    required_tests:
+    - external_io_failure
+    - external_permission
+    - external_timeout
+    - resource_isolation
+    required_scenarios:
+    - inline-read
+  mutating:
+    when: true
+    required_tests:
+    - replay_behavior
+    - idempotency
+    - concurrent_conflict
+    - confirmation_binding
+    - rollback_or_declared_unsupported
+    required_scenarios:
+    - confirmed-mutation
+  artifact_producing:
+    when: true
+    required_tests:
+    - artifact_revision
+    - artifact_hash
+    - persisted_artifact_verification
+    - artifact_lineage
+    - persistence_failure_contract
+    required_scenarios:
+    - durable-streaming
+  quality_gated:
+    when: true
+    required_tests:
+    - quality_threshold
+    - quality_failed
+    - quality_not_applicable
+    - downstream_readiness
+    - no_hidden_threshold_downgrade
+    required_scenarios:
+    - durable-streaming
+  explicit_state_handle:
+    when: true
+    required_tests:
+    - state_round_trip
+    - state_version
+    - state_conflict
+    - invalid_state
+    required_scenarios:
+    - durable-streaming
+  execution_mode.long_running:
+    when: true
+    required_tests:
+    - execution_state_transition
+    - timeout
+    - task_status_query
+    - cancellation_contract
+    - recovery_contract
+    - repeated_callback_safety
+    required_scenarios:
+    - long-running-cancelable
+  execution_mode.durable_task:
+    when: true
+    required_tests:
+    - execution_state_transition
+    - timeout
+    - task_status_query
+    - cancellation_contract
+    - persisted_recovery
+    - restart_recovery
+    - repeated_callback_safety
+    required_scenarios:
+    - durable-streaming
+  cancelable:
+    when: true
+    required_tests:
+    - cancellation_safe_point
+    - cancellation_resource_release
+    - cancellation_partial_result
+    - cancellation_side_effect_handling
+    required_scenarios:
+    - long-running-cancelable
+  retryable:
+    when: true
+    required_tests:
+    - retry_safe_errors_only
+    - no_business_parameter_change_on_retry
+    - no_duplicate_side_effect
+    - attempt_record_per_execution
+    required_scenarios:
+    - confirmed-mutation
+  scientific_domain:
+    when: true
+    required_tests:
+    - independent_domain_validation_evidence
+    - business_validity_separate_from_numeric_consistency
+    required_scenarios:
+    - durable-streaming
+  resource_intensive:
+    when: true
+    required_tests:
+    - performance_baseline
+    - resource_limit
+    - large_object_behavior
+    required_scenarios:
+    - durable-streaming
+  security_sensitive:
+    when: true
+    required_tests:
+    - permission_bypass_negative_test
+    - confirmation_intent_binding
+    - security_audit_record
+    required_scenarios:
+    - confirmed-mutation
+  untrusted_external_content:
+    when: true
+    required_tests:
+    - untrusted_instruction_injection
+    - data_pollution
+    - network_egress_boundary
+    required_scenarios:
+    - untrusted-content
+  streaming:
+    when: true
+    required_tests:
+    - stream_event_schema
+    - stream_sequence_ordering
+    - stream_terminal_result
+    - stream_error_contract
+    - stream_cancellation
+    - stream_backpressure
+    - stream_resumption_if_supported
+    - stream_sensitive_data_redaction
+    required_scenarios:
+    - durable-streaming
+caller_regression:
+  required_when:
+    lifecycle:
+    - stable
+    - deprecated
+    change_type_not:
+    - new
+  required_tests:
+  - real_caller_contract_regression
+scenario_catalog:
+  inline-read:
+    path: examples/runtime-scenarios/tool/inline-read
+    purpose: inline read-only external I/O and permission boundary
+  confirmed-mutation:
+    path: examples/runtime-scenarios/tool/confirmed-mutation
+    purpose: confirmation-bound mutation, idempotency, audit and retry safety
+  durable-streaming:
+    path: examples/runtime-scenarios/tool/durable-streaming
+    purpose: durable execution, persisted artifact lineage, quality gate and streaming
+  dynamic-assessment:
+    path: examples/runtime-scenarios/tool/dynamic-assessment
+    purpose: side-effect-free dynamic applicability assessment
+  untrusted-content:
+    path: examples/runtime-scenarios/tool/untrusted-content
+    purpose: untrusted external content isolation and injection resistance
+  long-running-cancelable:
+    path: examples/runtime-scenarios/tool/long-running-cancelable
+    purpose: non-durable long-running status and cancellation lifecycle

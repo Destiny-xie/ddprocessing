@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tool-change-record.schema.json",
+  "title": "ToolChangeRecord Unified Candidate Schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "change_id",
+    "tool_id",
+    "from_version",
+    "to_version",
+    "change_type",
+    "decision",
+    "search_summary",
+    "layering_decision",
+    "contract_snapshot_diff",
+    "operator_impact",
+    "caller_impact",
+    "security_side_effect_impact",
+    "artifact_projection_impact",
+    "tests",
+    "migration",
+    "rollback",
+    "owner",
+    "pending_approvals"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "change_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tool_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "from_version": {
+      "$ref": "#/$defs/nullableSemanticVersion"
+    },
+    "to_version": {
+      "$ref": "#/$defs/nullableSemanticVersion"
+    },
+    "change_type": {
+      "enum": [
+        "new",
+        "patch",
+        "minor",
+        "major",
+        "operator_replacement",
+        "permission_change",
+        "side_effect_change",
+        "exposure_change",
+        "lifecycle_change",
+        "refactor"
+      ]
+    },
+    "decision": {
+      "enum": [
+        "reuse",
+        "compose_in_skill",
+        "compose_in_workflow",
+        "compatible_extend",
+        "new_major_version",
+        "new_tool",
+        "move_to_operator",
+        "move_to_skill",
+        "move_to_workflow",
+        "move_to_adapter_or_binding",
+        "blocked"
+      ]
+    },
+    "search_summary": {
+      "$ref": "#/$defs/searchSummary"
+    },
+    "layering_decision": {
+      "$ref": "#/$defs/layeringDecision"
+    },
+    "contract_snapshot_diff": {
+      "$ref": "#/$defs/impact"
+    },
+    "operator_impact": {
+      "$ref": "#/$defs/impact"
+    },
+    "caller_impact": {
+      "$ref": "#/$defs/impact"
+    },
+    "security_side_effect_impact": {
+      "$ref": "#/$defs/impact"
+    },
+    "artifact_projection_impact": {
+      "$ref": "#/$defs/impact"
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/testSummary"
+      }
+    },
+    "migration": {
+      "$ref": "#/$defs/plan"
+    },
+    "rollback": {
+      "$ref": "#/$defs/rollbackPlan"
+    },
+    "owner": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": true
+        }
+      ]
+    },
+    "pending_approvals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "nullableSemanticVersion": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        }
+      ]
+    },
+    "searchSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requested_goal",
+        "main_candidates",
+        "rejected_candidates",
+        "lifecycle_relations"
+      ],
+      "properties": {
+        "requested_goal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "main_candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "rejected_candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "lifecycle_relations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "layeringDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "boundary",
+        "rationale"
+      ],
+      "properties": {
+        "boundary": {
+          "enum": [
+            "operator",
+            "tool",
+            "skill",
+            "workflow",
+            "adapter_or_binding",
+            "uncertain"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "impact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changed",
+        "details",
+        "evidence"
+      ],
+      "properties": {
+        "changed": {
+          "type": "boolean"
+        },
+        "details": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "testSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "not_run"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "steps"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rollbackPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "possible",
+        "steps"
+      ],
+      "properties": {
+        "possible": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

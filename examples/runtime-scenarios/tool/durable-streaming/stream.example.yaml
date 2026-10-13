@@ -1,0 +1,45 @@
+- stream_id: "stream-rp-1"
+  event_id: "evt-0"
+  sequence: 0
+  channel: default
+  event_type: progress
+  timestamp: "2026-06-01T11:00:00Z"
+  resume_token: "rt-0"
+  payload: {current: 0, total: 1200, unit: rasters}
+- stream_id: "stream-rp-1"
+  event_id: "evt-1"
+  sequence: 1
+  channel: default
+  event_type: log
+  timestamp: "2026-06-01T11:00:05Z"
+  resume_token: "rt-1"
+  payload: {level: info, message: "checkpoint saved at 640"}
+- stream_id: "stream-rp-1"
+  event_id: "evt-2"
+  sequence: 2
+  channel: default
+  event_type: result_chunk
+  timestamp: "2026-06-01T11:05:00Z"
+  resume_token: "rt-2"
+  payload: {chunk_index: 0, reprojected: 1198}
+- stream_id: "stream-rp-1"
+  event_id: "evt-3"
+  sequence: 3
+  channel: default
+  event_type: final_result
+  timestamp: "2026-06-01T11:05:10Z"
+  resume_token: "rt-3"
+  payload: {}
+  final_result:
+    execution_state: completed
+    completion_state: partial
+    quality_state: passed
+    result:
+      result_set_ref: "rc-771-reprojected"
+      succeeded: 1198
+      failed: 2
+    error: null
+    diagnostics:
+      - {level: warning, code: PARTIAL_FAILURE, message: "2 rasters failed reprojection"}
+    execution_ref: "exec-rp-1"
+    artifact_refs: ["rc-771-reprojected"]

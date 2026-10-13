@@ -1,0 +1,18 @@
+schema_version: "1.0"
+change_id: terminology-normalization-mvp-2026-10-09
+operator_ref: ddprocessing.terminology_normalization@0.1.0
+change_type: new
+request:
+  goal: Build an MVP from current project data and dictionaries because authoritative terminology standards are unavailable.
+  computation_target: Deterministic known-term normalization with auditable spans.
+discovery:
+  candidates:
+    - backend/app/ddprocessing/operators/text_features.py
+    - backend/app/ddprocessing/tools/run_lexicon_management.py
+  decision: new_operator
+final:
+  result: PASS_WITH_CONDITIONS
+  decision: new_operator
+  conditions:
+    - Registry approval remains pending.
+    - Existing project dictionaries are provisional, not authoritative standards.

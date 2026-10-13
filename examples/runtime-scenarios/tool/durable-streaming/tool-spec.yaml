@@ -1,0 +1,146 @@
+schema_version: '1.2'
+tool_id: geo.raster.reproject_batch
+business_goal: 把一个栅格集合批量重投影到目标 CRS，并产出可追踪的持久化结果集。
+non_goals:
+- 不在 Tool 内研究或自动替换重采样算法。
+- 不管理跨多个 Tool 的长期业务流程。
+business_object: reprojected raster collection
+when_to_use:
+- 需要将已登记栅格集合整体转换到显式目标 CRS 并保存结果时。
+when_not_to_use:
+- 只需单幅栅格即时转换时。
+- 目标 CRS 未知或无写权限时。
+known_failure_scenarios:
+- 目标 CRS 无效。
+- 部分栅格重投影失败。
+- 结果持久化或恢复失败。
+preconditions:
+- collection_id 指向已登记且可读的栅格集合。
+- target_crs 为受支持 CRS。
+postconditions:
+- 成功时产生带 revision/hash/lineage 的持久化结果集，并返回终态汇总。
+invariants:
+- 重投影使用显式声明的 Operator 版本，不静默替换算法或降低质量阈值。
+result_semantics: 返回结果集引用、成功/失败数量与质量状态；流式事件只报告进度，最终业务结果仍由终态 Result 表达。
+operator_dependencies:
+- operator_id: geo.raster.reproject
+  version_range: '>=3.0,<4'
+  purpose: 执行单幅栅格重投影。
+  input_mapping:
+    source: raster
+    target_crs: request.target_crs
+  output_mapping:
+    reprojected: result.raster
+  error_mapping:
+    UnsupportedCRS: ToolPreconditionError
+    GeometryError: ToolDataQualityError
+  required: true
+quality_semantics:
+  mode: gated
+  description: 每幅输出必须满足几何有效性和目标 CRS 有效范围要求。
+  thresholds:
+    invalid_geometry_count_max: 0
+resource_access:
+  reads:
+  - object: raster_collection
+    scope: collection
+    by: collection_id
+  remote_reads: []
+side_effects:
+  creates:
+  - object: reprojected_raster_collection
+    scope: collection
+  updates: []
+  deletes: []
+  publishes: []
+  sends: []
+  remote_mutations: []
+permissions:
+  required: true
+  scopes:
+  - raster:read
+  - raster:write
+confirmation:
+  mode: not_required
+  binding_fields: []
+replay_safety:
+  mode: conditional
+  constraints:
+  - 相同输入、target_crs 与 Operator 版本通过同一幂等键恢复或复用已有结果集。
+idempotency:
+  mode: supported
+  key_scope: collection_id+target_crs+operator_version
+  duplicate_behavior: 恢复任务或返回已有结果集。
+retryability:
+  mode: conditional
+  retryable_errors:
+  - ExternalDependencyError
+  - TimeoutError
+  - ArtifactPersistenceError
+  constraints:
+  - 只重试失败分片，不重算已确认成功分片。
+rollback:
+  mode: supported
+  description: 取消或失败时可清理未发布的候选 Artifact；已发布版本通过新 revision 补偿。
+resource_limits:
+  mode: bounded
+  limits:
+    max_rasters: 100000
+applicability:
+  mode: static
+  conditions:
+  - collection_id 可读且 target_crs 已显式提供并受支持。
+execution_contract:
+  status_query: true
+  cancellation: supported
+  recovery: durable
+  persistence: runtime
+state_contract:
+  schema_version: '1.0'
+  reference_types:
+  - execution_ref
+  - artifact_ref
+  compatibility_rules:
+  - 恢复必须验证 Tool/Operator 版本与 checkpoint 兼容。
+artifact_contract:
+  candidate_types:
+  - reprojected_raster_collection
+  requires_revision: true
+  requires_hash: true
+  requires_lineage: true
+scientific_validation:
+  required_evidence:
+  - CRS round-trip checks
+  - geometry validity checks
+  independence_requirement: 领域有效性证据必须独立于 Operator 自身单元测试。
+streaming_contract:
+  modes:
+  - progress_events
+  - logs
+  - result_chunks
+  ordering: strict
+  resumable: true
+  backpressure: bounded_buffer
+  final_result_required: true
+capabilities:
+  dynamic_assessment: false
+  external_io: true
+  mutating: true
+  artifact_producing: true
+  quality_gated: true
+  explicit_state_handle: true
+  execution_mode: durable_task
+  cancelable: true
+  retryable: true
+  scientific_domain: true
+  resource_intensive: true
+  security_sensitive: true
+  untrusted_external_content: false
+  streaming: true
+projection_sources:
+  summary: required
+  parameters: required
+  visualization: optional
+  evidence: required
+  actions: optional
+x_extensions: {}

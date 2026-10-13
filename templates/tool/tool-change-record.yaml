@@ -1,0 +1,45 @@
+schema_version: '1.2'
+change_id: null
+tool_id: null
+from_version: null
+to_version: null
+change_type: null
+decision: null
+search_summary:
+  requested_goal: null
+  main_candidates: []
+  rejected_candidates: []
+  lifecycle_relations: []
+layering_decision:
+  boundary: tool
+  rationale: null
+contract_snapshot_diff:
+  changed: false
+  details: ''
+  evidence: []
+operator_impact:
+  changed: false
+  details: ''
+  evidence: []
+caller_impact:
+  changed: false
+  details: ''
+  evidence: []
+security_side_effect_impact:
+  changed: false
+  details: ''
+  evidence: []
+artifact_projection_impact:
+  changed: false
+  details: ''
+  evidence: []
+tests: []
+migration:
+  required: false
+  steps: []
+rollback:
+  possible: false
+  steps: []
+owner: null
+pending_approvals: []
+notes: []

@@ -1,0 +1,9 @@
+operation: status_response
+execution_id: "exec-rp-1"
+state: running
+progress:
+  current: 640
+  total: 1200
+  unit: "rasters"
+  message: "reprojecting to EPSG:3857"
+checkpoint_ref: "ckpt-rp-1-640"

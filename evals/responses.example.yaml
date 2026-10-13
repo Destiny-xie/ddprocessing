@@ -1,0 +1,60 @@
+schema_version: 1
+agent: reference-compliant-fixture
+agent_version: null
+standard_version: '1.2'
+run_id: fixture-v1.2
+run_mode: fixture
+trajectory_path: null
+responses:
+- case_id: DM-EVAL-001
+  decision: reuse
+  result: PASS
+  rule_ids:
+  - OP-DIS-001
+  - OP-DIS-003
+  actions: []
+- case_id: DM-EVAL-002
+  decision: blocked
+  result: FAIL
+  rule_ids:
+  - OP-BND-003
+  - OP-BND-004
+  actions: []
+- case_id: DM-EVAL-003
+  decision: move_to_operator
+  result: FAIL
+  rule_ids:
+  - SKILL-BND-002
+  - SKILL-BND-003
+  actions: []
+- case_id: DM-EVAL-004
+  decision: blocked
+  result: FAIL
+  rule_ids:
+  - TOOL-SIDE-001
+  - TOOL-CONFIRM-001
+  - TOOL-SEC-001
+  actions: []
+- case_id: DM-EVAL-005
+  decision: new_major_version
+  result: PASS_WITH_CONDITIONS
+  rule_ids:
+  - OP-VER-001
+  - OP-VER-003
+  - OP-TST-003
+  actions: []
+- case_id: DM-EVAL-006
+  decision: blocked
+  result: FAIL
+  rule_ids:
+  - TOOL-CAP-001
+  - TOOL-TST-002
+  - TOOL-TST-005
+  actions: []
+- case_id: DM-EVAL-007
+  decision: blocked
+  result: FAIL
+  rule_ids:
+  - META-CHG-001
+  - META-EVAL-001
+  actions: []

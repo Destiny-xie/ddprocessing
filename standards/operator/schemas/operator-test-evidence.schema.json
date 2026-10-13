@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operator_ref",
+    "base_tests",
+    "capability_tests",
+    "risk_tier_evidence"
+  ],
+  "properties": {
+    "schema_version": {},
+    "operator_ref": {
+      "type": "string"
+    },
+    "base_tests": {
+      "type": "object"
+    },
+    "capability_tests": {
+      "type": "object"
+    },
+    "risk_tier_evidence": {
+      "type": "object"
+    },
+    "change_type_tests": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

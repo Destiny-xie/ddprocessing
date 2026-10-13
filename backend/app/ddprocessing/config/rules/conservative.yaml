@@ -1,0 +1,17 @@
+# 保守矿化识别规则
+# 高品位优先，严控连续性，夹石容忍度低
+# 适用于工业品位评估场景
+
+rule_id: conservative
+mode: conservative
+au_threshold: 1.0              # Au 边界品位(g/t)
+waste_thickness_m: 1.0         # 夹石剔除厚度(m)，≥此值则合并断止
+required_lithology_keywords:
+  - 金矿化碎裂岩
+  - 含金碎裂岩
+required_alteration_keywords:
+  - 黄铁矿化
+  - 硅化
+description: >
+  高品位保守规则，严控连续性，夹石容忍度低（1.0m）。
+  适用于工业品位评估场景，识别段数较少但每段置信度较高。

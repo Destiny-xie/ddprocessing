@@ -1,0 +1,19 @@
+operation: start_request
+request:
+  collection_id: "rc-771"
+  target_crs: "EPSG:3857"
+envelope:
+  run_id: "run-rp-1"
+  attempt_id: "attempt-1"
+  trace_id: "trace-rp-1"
+  tenant_id: "tenant-9"
+  actor:
+    id: "svc-reproject"
+    type: "service_account"
+  permissions: ["raster:read", "raster:write"]
+  requested_tool:
+    tool_id: geo.raster.reproject_batch
+    version: "1.3.0"
+  idempotency_key: "rc-771-EPSG3857-reproject-v3"
+  deadline: "2026-06-01T12:00:00Z"
+  cancellation_token: "cancel-rp-1"

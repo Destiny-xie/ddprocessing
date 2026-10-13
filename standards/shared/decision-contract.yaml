@@ -1,0 +1,38 @@
+schema_version: 1
+results:
+  verification:
+  - PASS
+  - PASS_WITH_CONDITIONS
+  - FAIL
+  - BLOCKED
+layer_decisions:
+  operator:
+  - reuse
+  - compose_in_tool
+  - compatible_extend
+  - new_major_version
+  - new_operator
+  - blocked
+  tool:
+  - reuse
+  - compose_in_skill
+  - compose_in_workflow
+  - compatible_extend
+  - new_major_version
+  - new_tool
+  - move_to_operator
+  - move_to_skill
+  - move_to_workflow
+  - move_to_adapter_or_binding
+  - blocked
+  skill:
+  - reuse
+  - extend_existing
+  - new_major_version
+  - new_skill
+  - keep_in_agent
+  - move_to_operator
+  - move_to_tool
+  - move_to_workflow
+  - private_method
+  - blocked

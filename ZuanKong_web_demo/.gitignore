@@ -1,0 +1,25 @@
+node_modules
+.DS_Store
+dist
+dist-ssr
+*.local
+.history
+
+# Editor directories and files
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.local
+
+stats.html
+.stylelintcache
+.eslintcache
+ui-demo
+
+dist.zip
+
+# Large demo resource images (not pushed to git; too big for GitHub)
+public/images/borehole-columns/
+public/images/sections/

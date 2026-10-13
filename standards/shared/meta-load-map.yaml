@@ -1,0 +1,68 @@
+version: '1.2'
+policy:
+- Load shared Meta rules before layer-specific rules when the task changes architecture, checker semantics, adapters, evals, or the standard itself.
+- Use exact Rule IDs and canonical sections; do not copy Meta rule prose into prompts or adapters.
+- Workflow and Agent detailed development standards remain deferred, but their layer-boundary rules are active for cross-layer classification.
+bootstrap:
+- AGENTS.md
+- docs/dev-standards/00-meta-standard.md
+always_on_rules:
+- META-GOV-001
+- META-GOV-002
+- META-GOV-003
+- META-GOV-004
+- META-GOV-005
+- META-FACT-001
+- META-LOAD-001
+- META-LAYER-006
+phases:
+  architecture_preflight:
+    rules:
+    - META-LAYER-001
+    - META-LAYER-002
+    - META-LAYER-003
+    - META-LAYER-004
+    - META-LAYER-005
+    - META-LAYER-006
+    - META-LAYER-007
+  verification_design:
+    rules:
+    - META-CI-001
+    - META-CI-002
+    - META-CI-003
+  standard_change:
+    rules:
+    - META-CHG-001
+    - META-EVAL-001
+  release:
+    rules:
+    - META-REL-001
+conditional_rules:
+  cross_layer_conflict:
+  - META-LAYER-001
+  - META-LAYER-002
+  - META-LAYER-003
+  - META-LAYER-004
+  - META-LAYER-005
+  - META-LAYER-006
+  - META-LAYER-007
+  generated_fact_or_snapshot_change:
+  - META-FACT-001
+  - META-CI-002
+  - META-CI-003
+  checker_or_gate_semantics_change:
+  - META-CI-001
+  - META-CI-002
+  - META-CI-003
+  - META-CHG-001
+  - META-EVAL-001
+  agent_adapter_or_hook_change:
+  - META-GOV-002
+  - META-GOV-005
+  - META-CI-001
+  - META-CHG-001
+  standard_release:
+  - META-CHG-001
+  - META-EVAL-001
+  - META-REL-001
+unresolved_trigger_behavior: blocked

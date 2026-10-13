@@ -1,0 +1,20 @@
+kind: long_running_cancelable
+tool_id: geo.dataset.scan_large
+summary: long-running execution exposes status and explicit cancellation without durable
+  recovery
+documents:
+- path: tool-spec.yaml
+  schema: tool-spec.schema.json
+- path: registry-record.yaml
+  schema: registry-record.schema.json
+- path: start-request.example.yaml
+  schema: task-lifecycle.schema.json
+- path: status-response.example.yaml
+  schema: task-lifecycle.schema.json
+- path: cancel-response.example.yaml
+  schema: task-lifecycle.schema.json
+evidence_scope: reference_contract_fixture
+required_runtime_assertions:
+- cancel_is_idempotent
+- status_transition_is_valid
+- durable_recovery_is_not_claimed

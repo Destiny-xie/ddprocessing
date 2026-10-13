@@ -1,0 +1,31 @@
+tools_root: backend/app/ddprocessing/tools
+artifacts_dir: artifacts
+layout:
+  spec_file: tool.spec.yaml
+  registry_file: registry.record.yaml
+  contract_schema_file: contract.schema.json
+  boundary_card_file: boundary-card.yaml
+  change_record_glob: changes/*.yaml
+  test_evidence_file: tool-test-evidence.yaml
+  core_glob: core*.py
+  adapter_glob: adapter*.py
+  binding_glob: binding*.py
+  tests_dir: tests
+forbidden_core_import_prefixes:
+  - skills
+  - skill
+  - workflows
+  - workflow
+  - agents
+  - agent
+  - requests
+  - httpx
+  - boto3
+forbidden_core_calls:
+  - open
+  - os.environ
+  - subprocess.run
+  - subprocess.Popen
+  - requests.get
+  - requests.post
+matrix_file: standards/tool/capability-test-matrix.yaml

@@ -1,0 +1,23 @@
+schema_version: 1
+change_id: STD-YYYYMMDD-NNN
+standard_version: x.y
+date: YYYY-MM-DD
+change_class: minor
+summary: ''
+affected_surfaces:
+- checker
+compatibility:
+  breaking: false
+  details: ''
+migration:
+  required: false
+  steps: []
+verification:
+  commands:
+  - python scripts/deepmine_check.py --mode verify
+  forward_eval_cases:
+  - DM-EVAL-001
+approval:
+  status: pending
+  approved_by: null
+notes: []

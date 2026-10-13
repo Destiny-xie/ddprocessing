@@ -1,0 +1,20 @@
+schema_version: 1
+operator_id: "domain.object.goal"
+governance:
+  visibility: private | public
+  scope: primitive | common | domain
+  lifecycle: experimental | stable | deprecated | removed
+  risk_tier: standard | scientific_critical | platform_critical
+owner:
+  operator_owner: ""
+  domain_owner: ""
+approval:
+  status: candidate | approved | rejected | blocked
+  approved_version: null
+  approvers: []
+  approved_at: null
+deprecation:
+  replaced_by: null
+  migration_path: null
+  removal_conditions: []
+notes: []

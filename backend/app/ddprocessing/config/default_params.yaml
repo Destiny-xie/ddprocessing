@@ -1,0 +1,27 @@
+# DDProcessing 全局默认参数
+# 这些参数供 rule_repository.py 加载，后续可被用户自定义参数覆盖
+
+quality:
+  tolerance_m: 0.01              # 深度偏差容忍阈值(m)，默认 1cm
+  coord_anomaly_factor: 10.0    # 坐标量级异常判定因子（单孔/中位数 > 此值 = 异常）
+  angle_min: 0                    # X轴夹角合法下限(°)
+  angle_max: 180                  # X轴夹角合法上限(°)
+  length_inconsistency_tolerance_m: 0.05  # 三表孔长一致性容忍阈值(m)
+
+preprocessing:
+  au_grade_fill_value: 0.001     # 缺失品位的默认填充值(g/t)，极低背景值
+  half_detection_limit: true     # 低于检出限时取检出限的一半（地质行业标准）
+  lithology_align: "upward"      # 岩性对齐方向: upward(向上ffill)
+
+mineralization:
+  conservative:
+    au_threshold: 1.0            # 边界品位(g/t)
+    waste_thickness_m: 1.0       # 夹石剔除厚度(m)
+  liberal:
+    au_threshold: 0.5            # 边界品位(g/t)
+    waste_thickness_m: 2.0       # 夹石剔除厚度(m)
+
+delivery:
+  export_format: zip            # 默认导出格式: zip / csv / json
+  include_rule_snapshot: true   # 成果包中是否包含规则配置快照
+  include_repair_log: true      # 成果包中是否包含修复日志

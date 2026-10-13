@@ -1,0 +1,45 @@
+schema_version: 1
+operator_ref: "<operator_id>@<version>"
+
+base_tests:
+  contract:
+    status: not_run | pass | fail
+    evidence: []
+  typical:
+    status: not_run | pass | fail
+    evidence: []
+  boundary:
+    status: not_run | pass | fail
+    evidence: []
+  invalid_input_and_error:
+    status: not_run | pass | fail
+    evidence: []
+  output_schema_and_semantics:
+    status: not_run | pass | fail
+    evidence: []
+  input_mutation:
+    status: not_run | pass | fail
+    evidence: []
+  reproducibility:
+    status: not_run | pass | fail
+    evidence: []
+
+capability_tests:
+  stateful: {}
+  persistent_state: {}
+  numeric: {}
+  tensor: {}
+  stochastic: {}
+  supports_gpu: {}
+  scientific_domain: {}
+  resource_intensive: {}
+  in_place: {}
+  streaming: {}
+  model_based: {}
+
+risk_tier_evidence:
+  standard: []
+  scientific_critical: []
+  platform_critical: []
+
+change_type_tests: {}

@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "execution-record.schema.json",
+  "title": "ExecutionRecord (Reference Contract)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "execution_id",
+    "run_id",
+    "attempt_id",
+    "tool_id",
+    "tool_version",
+    "started_at",
+    "execution_state",
+    "actor_ref",
+    "tenant_id",
+    "parameter_provenance",
+    "side_effects",
+    "audit_events"
+  ],
+  "properties": {
+    "execution_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "attempt_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tool_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tool_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "execution_state": {
+      "enum": [
+        "accepted",
+        "running",
+        "waiting_input",
+        "waiting_confirmation",
+        "completed",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "completion_state": {
+      "enum": [
+        "complete",
+        "partial",
+        "not_applicable"
+      ]
+    },
+    "quality_state": {
+      "enum": [
+        "passed",
+        "failed",
+        "not_evaluated",
+        "not_applicable"
+      ]
+    },
+    "actor_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parameter_provenance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "source",
+          "executed_value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "system_default",
+              "project_profile",
+              "agent_recommended",
+              "expert_override",
+              "tool_inferred",
+              "executed"
+            ]
+          },
+          "executed_value": {}
+        }
+      }
+    },
+    "confirmation_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "side_effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "artifact_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "error": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "tool-error.schema.json"
+        }
+      ]
+    },
+    "audit_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    }
+  }
+}

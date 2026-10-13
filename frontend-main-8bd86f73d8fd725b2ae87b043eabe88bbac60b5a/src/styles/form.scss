@@ -1,0 +1,274 @@
+// ============================================================
+// 全局表单 / 弹窗样式
+// 登录页、筛选条等特殊场景在各自组件内覆盖
+// ============================================================
+
+// ── 输入控件 ────────────────────────────────────────────────
+.el-input__wrapper,
+.el-select__wrapper {
+  min-height: 36px;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 1px var(--input-border) inset;
+  transition: box-shadow var(--transition-fast);
+
+  &:hover {
+    box-shadow: 0 0 0 1px var(--color-primary-border) inset;
+  }
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused {
+  box-shadow: var(--input-shadow-focus) !important;
+}
+
+.el-textarea__inner {
+  padding: 8px 12px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  background: var(--input-bg);
+  border: none;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 1px var(--input-border) inset;
+  transition: box-shadow var(--transition-fast);
+
+  &:hover {
+    box-shadow: 0 0 0 1px var(--color-primary-border) inset;
+  }
+
+  &:focus {
+    box-shadow: var(--input-shadow-focus);
+  }
+
+  &::placeholder {
+    color: var(--text-tertiary);
+  }
+}
+
+.el-input-number {
+  width: 100%;
+
+  .el-input__wrapper {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+
+.el-input.is-disabled .el-input__wrapper,
+.el-select.is-disabled .el-select__wrapper,
+.el-textarea.is-disabled .el-textarea__inner {
+  background: var(--bg-muted);
+  box-shadow: 0 0 0 1px var(--border-default) inset;
+}
+
+.el-input__inner::placeholder {
+  color: var(--text-tertiary);
+}
+
+.el-input__count {
+  color: var(--text-tertiary);
+  background: transparent;
+}
+
+// ── 表单 ────────────────────────────────────────────────────
+.el-form {
+  .el-form-item {
+    margin-bottom: 14px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.el-form--label-top {
+  .el-form-item__label {
+    display: inline-flex;
+    align-items: center;
+    height: auto;
+    padding: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+}
+
+.form-label-optional {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--text-tertiary);
+  background: var(--bg-subtle);
+  border-radius: var(--radius-full);
+}
+
+// ── 弹窗（默认垂直居中，等价 align-center）──────────────────
+.el-overlay-dialog {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.el-dialog {
+  --el-dialog-padding-primary: 16px;
+  --el-dialog-margin-top: 0;
+
+  margin: 0 auto !important;
+  overflow: hidden;
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--surface-shadow-lg);
+
+  .el-dialog__header {
+    padding: 14px 16px 0;
+    margin-right: 0;
+  }
+
+  .el-dialog__title {
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.35;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .el-dialog__headerbtn {
+    top: 12px;
+    right: 12px;
+    width: 28px;
+    height: 28px;
+
+    .el-dialog__close {
+      color: var(--text-tertiary);
+      transition: color var(--transition-fast);
+
+      &:hover {
+        color: var(--text-secondary);
+      }
+    }
+  }
+
+  .el-dialog__body {
+    padding: 10px 16px;
+    color: var(--text-primary);
+  }
+
+  .el-dialog__footer {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    padding: 10px 16px 14px;
+    border-top: 1px solid var(--border-muted);
+  }
+}
+
+// 表单控件默认撑满弹窗内容区，避免两侧空一截
+.el-dialog .el-form {
+  .el-input,
+  .el-textarea,
+  .el-select,
+  .el-input-number,
+  .el-date-editor,
+  .el-cascader {
+    width: 100%;
+  }
+}
+
+// ── MessageBox（prompt / confirm 等，与弹窗同一套间距）──────
+.el-message-box {
+  --el-messagebox-width: 360px;
+  --el-messagebox-padding-primary: 16px;
+
+  width: var(--el-messagebox-width);
+  max-width: calc(100vw - 32px);
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--surface-shadow-lg);
+
+  .el-message-box__header {
+    padding: 14px 16px 0;
+  }
+
+  .el-message-box__title {
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.35;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .el-message-box__headerbtn {
+    top: 12px;
+    right: 12px;
+    width: 28px;
+    height: 28px;
+
+    .el-message-box__close {
+      color: var(--text-tertiary);
+      transition: color var(--transition-fast);
+
+      &:hover {
+        color: var(--text-secondary);
+      }
+    }
+  }
+
+  .el-message-box__content {
+    padding: 10px 16px 2px;
+    color: var(--text-primary);
+  }
+
+  .el-message-box__container {
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .el-message-box__message {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  // prompt：上方文案当作表单 label
+  &:has(.el-message-box__input) {
+    .el-message-box__message {
+      font-size: 13px;
+      font-weight: 600;
+    }
+  }
+
+  .el-message-box__input {
+    padding-top: 6px;
+
+    .el-input {
+      width: 100%;
+    }
+  }
+
+  .el-message-box__errormsg {
+    min-height: 18px;
+    margin-top: 4px;
+    font-size: 12px;
+  }
+
+  .el-message-box__btns {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    padding: 10px 16px 14px;
+    border-top: 1px solid var(--border-muted);
+
+    .el-button {
+      margin: 0;
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "report_id": "preproc_20260622_001",
+  "source_file": "/mnt/user-data/uploads/merged_test_data.csv",
+  "data_stats": {
+    "total_rows": 180,
+    "total_holes": 10,
+    "total_footage_m": 156.5,
+    "column_count": 28,
+    "depth_range": {
+      "min": 0.0,
+      "max": 98.3
+    }
+  },
+  "field_stats": [
+    {"field": "hole_id", "missing": 0, "invalid": 0, "total": 180},
+    {"field": "from_depth", "missing": 0, "invalid": 0, "total": 180},
+    {"field": "to_depth", "missing": 0, "invalid": 0, "total": 180},
+    {"field": "sample_length", "missing": 0, "invalid": 5, "total": 180},
+    {"field": "core_length", "missing": 2, "invalid": 3, "total": 180},
+    {"field": "au_grade", "missing": 8, "invalid": 12, "total": 180},
+    {"field": "lithology", "missing": 15, "invalid": 0, "total": 180},
+    {"field": "azimuth", "missing": 0, "invalid": 2, "total": 180},
+    {"field": "dip", "missing": 0, "invalid": 1, "total": 180}
+  ],
+  "proposed_actions": [
+    {
+      "action_id": "act_001",
+      "field": "sample_length",
+      "issue": "5 行样长异常（负值或零值）",
+      "proposed_method": "flag_and_skip",
+      "proposed_detail": "标记异常行并在后续分析中跳过",
+      "alternatives": [
+        {"value": "flag_and_skip", "label": "标记并跳过（推荐）"},
+        {"value": "auto_fix", "label": "根据 depth 间隔自动修正"},
+        {"value": "manual", "label": "手动指定修正值"}
+      ],
+      "affected_rows": 5
+    },
+    {
+      "action_id": "act_002",
+      "field": "core_length",
+      "issue": "3 行岩心长度超过样长 1.2 倍",
+      "proposed_method": "cap_to_sample_length",
+      "proposed_detail": "将岩心长度截断到样长的 1.0 倍",
+      "alternatives": [
+        {"value": "cap_to_sample_length", "label": "截断到样长（推荐）"},
+        {"value": "flag_only", "label": "仅标记不修改"}
+      ],
+      "affected_rows": 3
+    },
+    {
+      "action_id": "act_003",
+      "field": "au_grade",
+      "issue": "12 行金品位低于检出限（负值）",
+      "proposed_method": "replace_with_half_dl",
+      "proposed_detail": "替换为检出限的一半（0.005 g/t）",
+      "alternatives": [
+        {"value": "replace_with_half_dl", "label": "替换为 1/2 检出限（推荐）"},
+        {"value": "replace_with_zero", "label": "替换为 0"},
+        {"value": "flag_only", "label": "仅标记不修改"}
+      ],
+      "affected_rows": 12
+    },
+    {
+      "action_id": "act_004",
+      "field": "lithology",
+      "issue": "15 行岩性字段为空",
+      "proposed_method": "fill_unknown",
+      "proposed_detail": "填充为 'unknown'",
+      "alternatives": [
+        {"value": "fill_unknown", "label": "填充为 unknown（推荐）"},
+        {"value": "flag_only", "label": "仅标记不修改"}
+      ],
+      "affected_rows": 15
+    },
+    {
+      "action_id": "act_005",
+      "field": "azimuth",
+      "issue": "2 行方位角超出有效范围 (0-360)",
+      "proposed_method": "flag_and_skip",
+      "proposed_detail": "标记异常行并跳过",
+      "alternatives": [
+        {"value": "flag_and_skip", "label": "标记并跳过（推荐）"},
+        {"value": "auto_fix", "label": "取模 360 自动修正"}
+      ],
+      "affected_rows": 2
+    }
+  ],
+  "all_actions_pending": true,
+  "note": "后端管线自动扫描生成，所有处理动作为待确认状态"
+}

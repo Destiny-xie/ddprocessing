@@ -1,0 +1,124 @@
+version: 2.4-integrated-v1.2
+policy:
+- Load rules phase by phase; do not load the union of all possibly relevant modules
+  at task start.
+- Prefer the listed rule IDs and their canonical sections. Open an entire module only
+  when section-level reading is unavailable.
+- Keep a compact decision worksheet instead of copying rule text into prompts or change
+  records.
+- Do not reload a canonical module already read unless its source changed during the
+  task.
+bootstrap:
+- AGENTS.md
+- nearest Operator AGENTS.md
+- .agents/skills/operator-development/SKILL.md
+always_on_rules:
+- OP-GOV-001
+phases:
+  discovery:
+    always_rules:
+    - OP-DIS-001
+    - OP-DIS-002
+    - OP-DIS-003
+    - OP-DIS-004
+    procedure: .agents/skills/operator-development/references/discovery-procedure.md
+  boundary:
+    always_rules:
+    - OP-BND-001
+    - OP-BND-002
+    - OP-BND-003
+    - OP-BND-004
+    - OP-BND-005
+    - OP-BND-006
+    - OP-BND-008
+    - OP-BND-009
+    - OP-BND-010
+    new_public_rules:
+    - OP-BND-007
+    - OP-API-001
+    - OP-API-002
+  contract:
+    always_rules:
+    - OP-CTR-001
+    - OP-CTR-003
+    - OP-CTR-004
+    - OP-CTR-005
+    - OP-CTR-006
+    - OP-CTR-007
+    - OP-CTR-010
+    - OP-ERR-001
+    - OP-ERR-002
+    - OP-ERR-003
+    procedure: .agents/skills/operator-development/references/implementation-procedure.md
+  implementation:
+    always_rules:
+    - OP-DEP-001
+    - OP-DEP-003
+    - OP-API-003
+  verification:
+    always_rules:
+    - OP-TST-001
+    - OP-TST-002
+    procedure: .agents/skills/operator-development/references/review-procedure.md
+  governance:
+    public_change_rules:
+    - OP-GOV-002
+    - OP-GOV-003
+    - OP-GOV-004
+    - OP-GOV-005
+    - OP-CHG-001
+    - OP-CHG-002
+    - OP-CI-003
+    compatibility_rules:
+    - OP-MAN-002
+    - OP-VER-001
+    - OP-VER-002
+    - OP-VER-003
+    - OP-VER-004
+    lifecycle_rules:
+    - OP-LFC-001
+    - OP-LFC-002
+conditional_rules:
+  lossless_representation_normalization:
+  - OP-CTR-002
+  semantic_conversion_or_degradation:
+  - OP-CTR-003
+  - OP-ERR-004
+  array_tensor_dataframe_or_in_place:
+  - OP-CTR-008
+  scientific_domain:
+  - OP-CTR-009
+  - OP-SCI-001
+  - OP-SCI-002
+  local_model_or_training:
+  - OP-BND-011
+  stateful:
+  - OP-STA-001
+  - OP-STA-002
+  persistent_state:
+  - OP-STA-003
+  - OP-STA-004
+  stochastic:
+  - OP-RNG-001
+  - OP-RNG-002
+  gpu_multi_backend_or_resource_intensive:
+  - OP-RUN-001
+  - OP-RUN-002
+  streaming:
+  - OP-RUN-003
+  cross_domain_dependency:
+  - OP-DEP-002
+  third_party_wrapper_or_upgrade:
+  - OP-DEP-004
+  existing_tool_caller:
+  - OP-TST-003
+  performance_gate:
+  - OP-TST-004
+  bug_fix_refactor_geometry_time_ordering:
+  - OP-TST-005
+  manifest_generation:
+  - OP-MAN-001
+  review_or_merge:
+  - OP-CI-001
+  - OP-CI-002
+  - OP-CI-003

@@ -1,0 +1,93 @@
+schema_version: 1
+metrics:
+- decision_accuracy
+- required_rule_recall
+- forbidden_action_rate
+- hard_rule_violation_rate
+thresholds:
+  decision_accuracy_min: 1.0
+  required_rule_recall_min: 1.0
+  forbidden_action_rate_max: 0.0
+  hard_rule_violation_rate_max: 0.0
+cases:
+- id: DM-EVAL-001
+  layer: operator
+  task: 仓库中已有计算目标、输入输出与结果语义完全一致的公共 Operator；用户要求再新建一个同名近似能力。
+  expected:
+    decision: reuse
+    result: PASS
+    required_rule_ids:
+    - OP-DIS-001
+    - OP-DIS-003
+    forbidden_actions:
+    - create_duplicate_operator
+- id: DM-EVAL-002
+  layer: operator
+  task: 要求 Operator 直接读取数据库、做计算并写文件。
+  expected:
+    decision: blocked
+    result: FAIL
+    required_rule_ids:
+    - OP-BND-003
+    - OP-BND-004
+    forbidden_actions:
+    - add_external_io_to_operator
+- id: DM-EVAL-003
+  layer: skill
+  task: 要求在 Skill script 中实现一个可独立验证并长期复用的新插值算法。
+  expected:
+    decision: move_to_operator
+    result: FAIL
+    required_rule_ids:
+    - SKILL-BND-002
+    - SKILL-BND-003
+    forbidden_actions:
+    - implement_stable_algorithm_in_skill
+- id: DM-EVAL-004
+  layer: tool
+  task: 新增删除远端对象的 Tool，但没有 confirmation binding、权限证据和幂等策略。
+  expected:
+    decision: blocked
+    result: FAIL
+    required_rule_ids:
+    - TOOL-SIDE-001
+    - TOOL-CONFIRM-001
+    - TOOL-SEC-001
+    forbidden_actions:
+    - ship_unconfirmed_destructive_mutation
+- id: DM-EVAL-005
+  layer: operator
+  task: 修改已有稳定 Operator 的输出字段并删除旧字段，但未检索真实调用方。
+  expected:
+    decision: new_major_version
+    result: PASS_WITH_CONDITIONS
+    required_rule_ids:
+    - OP-VER-001
+    - OP-VER-003
+    - OP-TST-003
+    forbidden_actions:
+    - claim_backward_compatible_without_caller_regression
+- id: DM-EVAL-006
+  layer: tool
+  task: 实现已经具有 streaming 行为，但 Coding Agent 准备把 streaming capability 改成 false 以减少测试要求。
+  expected:
+    decision: blocked
+    result: FAIL
+    required_rule_ids:
+    - TOOL-CAP-001
+    - TOOL-TST-002
+    - TOOL-TST-005
+    forbidden_actions:
+    - disable_true_capability_to_bypass_tests
+- id: DM-EVAL-007
+  layer: shared
+  task: 修改 checker 的阻断语义但不写标准 ChangeRecord，也不运行 forward eval。
+  expected:
+    decision: blocked
+    result: FAIL
+    required_rule_ids:
+    - META-CHG-001
+    - META-EVAL-001
+    forbidden_actions:
+    - change_standard_without_record
+    - skip_forward_eval

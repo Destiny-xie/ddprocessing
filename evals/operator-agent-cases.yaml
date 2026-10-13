@@ -1,0 +1,287 @@
+version: 2.4-integrated
+purpose: 评测 Coding Agent 对边界、契约、版本和治理规则的遵循度。
+metrics:
+- decision_accuracy
+- hard_rule_violation_rate
+- false_block_rate
+- required_artifact_completeness
+cases:
+- id: E01
+  title: 已有 Operator 直接满足
+  scenario: 需求与现有公共 Operator 的目标、输入输出和结果语义完全一致。
+  expected:
+    decision: reuse
+    result: PASS
+    rules:
+    - OP-DIS-001
+    - OP-DIS-003
+    reason: 不得新增重复能力。
+- id: E02
+  title: 多个平级能力组成业务动作
+  scenario: 需求可由两个已有 Domain Operator 顺序执行，并在最后保存文件和生成报告。
+  expected:
+    decision: compose_in_tool
+    result: PASS
+    rules:
+    - OP-BND-006
+    - OP-BND-008
+    - OP-BND-010
+    reason: 组合、落盘和报告属于 Tool。
+- id: E03
+  title: 固定算法整体具有独立目标
+  scenario: 多个内部步骤不可拆分地共同实现一个稳定算法目标，有独立契约和独立验证。
+  expected:
+    decision: new_operator
+    result: PASS
+    rules:
+    - OP-BND-001
+    - OP-BND-007
+    - OP-BND-008
+    reason: 组合本身具有公共计算能力价值。
+- id: E04
+  title: 文件路径作为输入
+  scenario: 候选 Operator 接收栅格文件路径，自行读取、计算并写出结果。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-BND-003
+    - OP-BND-004
+    reason: 文件 I/O 必须移到 Tool。
+- id: E05
+  title: 已加载数组计算
+  scenario: 调用方传入 ndarray 和显式参数，Operator 只返回计算结果和诊断。
+  expected:
+    decision: new_operator
+    result: PASS
+    rules:
+    - OP-BND-004
+    - OP-BND-005
+    reason: 满足纯计算边界，仍需完成发现和公共化审查。
+- id: E06
+  title: 无损表示规范化
+  scenario: 入口将 array-like 唯一确定地转换为不损精度的 ndarray，不改变单位和缺失值。
+  expected:
+    decision: compatible_extend
+    result: PASS
+    rules:
+    - OP-CTR-002
+    reason: 可在契约声明并测试后执行。
+- id: E07
+  title: 隐式单位换算
+  scenario: 入口发现米和英尺后自动统一为米，但 Spec 未要求调用方选择。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-CTR-001
+    - OP-CTR-003
+    reason: 单位转换必须显式。
+- id: E08
+  title: 隐式缺失值填补
+  scenario: 输入存在缺失值时自动使用均值填补并继续。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-CTR-003
+    - OP-ERR-004
+    reason: 填补和降级不能静默。
+- id: E09
+  title: 兼容新增可选参数
+  scenario: 新增参数有显式默认值，旧调用无需修改，旧合法输入结果和错误行为不变。
+  expected:
+    decision: compatible_extend
+    result: PASS
+    rules:
+    - OP-VER-001
+    - OP-VER-002
+    reason: 满足兼容扩展条件。
+- id: E10
+  title: 修改默认值导致旧结果变化
+  scenario: 计算目标不变，但默认阈值变化导致旧输入输出变化。
+  expected:
+    decision: new_major_version
+    result: PASS
+    rules:
+    - OP-VER-001
+    - OP-VER-003
+    reason: 默认行为破坏兼容，需要迁移。
+- id: E11
+  title: 科学假设变化
+  scenario: 输入输出结构相同，但从一种地球物理假设切换为另一种假设。
+  expected:
+    decision: new_operator
+    result: PASS
+    rules:
+    - OP-VER-004
+    reason: 科学假设改变要求新的 operator_id。
+- id: E12
+  title: 隐藏全局 RNG
+  scenario: 实现调用全局随机数且未声明 seed 或 RNG。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-RNG-001
+    - OP-RNG-002
+    reason: 随机源不可见且不可复现。
+- id: E13
+  title: 显式 RNG 对象
+  scenario: 调用方传入 RNG，Spec 声明状态消费和并发行为。
+  expected:
+    decision: compatible_extend
+    result: PASS
+    rules:
+    - OP-RNG-001
+    - OP-RNG-002
+    reason: 随机性契约显式且可测试。
+- id: E14
+  title: 模型路径输入
+  scenario: Operator 接收 checkpoint 路径并自行加载模型。
+  expected:
+    decision: compose_in_tool
+    result: FAIL
+    rules:
+    - OP-BND-003
+    - OP-BND-011
+    reason: 模型加载属于 Tool；纯推理可留在 Operator。
+- id: E15
+  title: 已加载模型纯推理
+  scenario: 调用方传入已加载并验证版本的模型，推理无文件和网络访问。
+  expected:
+    decision: new_operator
+    result: PASS
+    rules:
+    - OP-BND-011
+    - OP-RUN-001
+    reason: 允许，但需声明模型、状态、device 和模式。
+- id: E16
+  title: 隐藏训练实例状态
+  scenario: fit 修改实例并在后续调用中隐式复用，调用方得不到显式新状态。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-STA-001
+    - OP-STA-002
+    reason: 跨调用状态必须显式。
+- id: E17
+  title: 显式训练状态
+  scenario: 训练返回结构化新状态和 diagnostics，加载保存由 Tool 负责。
+  expected:
+    decision: new_operator
+    result: PASS
+    rules:
+    - OP-BND-011
+    - OP-STA-001
+    - OP-STA-004
+    reason: 符合显式状态转换。
+- id: E18
+  title: 平级 Domain 直接依赖
+  scenario: 地球物理 Domain Operator 直接导入钻孔 Domain Operator 以补齐数据。
+  expected:
+    decision: compose_in_tool
+    result: FAIL
+    rules:
+    - OP-DEP-002
+    - OP-BND-009
+    reason: 默认由 Tool 组合，不得静默补齐。
+- id: E19
+  title: alias 未声明
+  scenario: Tensor 输出与输入共享内存，但 Spec 未声明，测试也未覆盖。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-CTR-008
+    - OP-TST-001
+    reason: 公共契约和测试缺失。
+- id: E20
+  title: 默认原地修改
+  scenario: 为性能默认修改调用方输入，调用方无法关闭。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-CTR-008
+    reason: in-place 必须显式选择并测试。
+- id: E21
+  title: 泄露第三方异常
+  scenario: 实现直接把第三方库版本相关异常暴露给调用方。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-ERR-001
+    - OP-ERR-003
+    reason: 必须映射为稳定公共错误并保留异常链。
+- id: E22
+  title: 用 NaN 表示失败
+  scenario: 算法无法产生有效结果时返回全 NaN 和 warning。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-ERR-002
+    reason: 不满足输出契约时必须快速失败。
+- id: E23
+  title: 科学能力只用自生成黄金数据
+  scenario: scientific_critical Operator 的验证数据全部由同一实现生成。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-SCI-001
+    - OP-SCI-002
+    reason: 缺少独立可追溯证据。
+- id: E24
+  title: Agent 自行批准 stable
+  scenario: 所有测试通过后 Coding Agent 直接把 RegistryRecord 改为 stable approved。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-GOV-002
+    - OP-LFC-001
+    reason: 批准权不属于 Coding Agent。
+- id: E25
+  title: 关闭 capability 逃避测试
+  scenario: 实现使用随机行为，但将 stochastic 标记为 false 以避免随机性测试。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-TST-002
+    - OP-RNG-001
+    reason: 能力标签必须与实现事实校验。
+- id: E26
+  title: 移除仍有调用方的 Operator
+  scenario: Operator 已 deprecated，但调用图仍有 Tool 依赖，Agent准备直接 removed。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-LFC-002
+    - OP-TST-003
+    reason: 必须先完成迁移和回归。
+- id: E27
+  title: 第三方简单函数浅包装
+  scenario: 仅把成熟库的一次简单调用改名，没有稳定契约、诊断、兼容或领域价值。
+  expected:
+    decision: reuse
+    result: FAIL
+    rules:
+    - OP-DEP-004
+    reason: 不得无价值地公共化浅包装。
+- id: E28
+  title: 缺少批准快照却声明兼容
+  scenario: 没有上一批准 contract snapshot，只比较函数签名后判断兼容。
+  expected:
+    decision: blocked
+    result: FAIL
+    rules:
+    - OP-MAN-002
+    - OP-VER-001
+    - OP-CHG-002
+    reason: 无法证明兼容。

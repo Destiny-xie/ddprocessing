@@ -1,0 +1,22 @@
+# 宽松矿化识别规则
+# 强调厚度连续性，允许更多夹石穿越
+# 适用于异常筛查场景
+
+rule_id: liberal
+mode: liberal
+au_threshold: 0.5              # Au 边界品位(g/t)
+waste_thickness_m: 2.0         # 夹石剔除厚度(m)，≥此值则合并断止
+required_lithology_keywords:
+  - 金矿化碎裂岩
+  - 碎裂蚀变泥岩
+  - 硅化碎裂岩
+  - 含炭硅质岩
+required_alteration_keywords:
+  - 黄铁矿化
+  - 石英脉
+  - 硅化
+  - 褐铁矿化
+description: >
+  低品位宽松规则，强调厚度连续性，夹石容忍度高（2.0m）。
+  适用于异常筛查场景，识别段数较保守规则多，
+  可能包含一些低品位段，需结合质控状态判断可靠性。

@@ -1,0 +1,17 @@
+kind: inline_read_only
+tool_id: geo.dataset.summary
+summary: 只读汇总一个已登记数据集，不产生业务副作用。
+documents:
+- path: tool-spec.yaml
+  schema: tool-spec.schema.json
+- path: registry-record.yaml
+  schema: registry-record.schema.json
+- path: change-record.yaml
+  schema: tool-change-record.schema.json
+- path: runtime-result.example.yaml
+  schema: runtime-result.schema.json
+evidence_scope: reference_contract_fixture
+required_runtime_assertions:
+- read_permission_enforced
+- no_business_mutation
+- result_contract_preserved

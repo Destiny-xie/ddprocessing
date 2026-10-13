@@ -1,0 +1,26 @@
+schema_version: '1.0'
+change_id: example-create-dataset-quality-review
+skill_id: example.dataset_quality_review
+from_version: null
+to_version: 0.1.0
+change_type: new
+decision: new_skill
+search_summary:
+  main_candidates: []
+  rejected_candidates: []
+contract_snapshot_diff:
+  changed: true
+  details: Initial candidate.
+tool_dependency_impact:
+  changed: true
+  details: Adds required dataset quality report Tool.
+context_impact:
+  entrypoint_lines_before: null
+  entrypoint_lines_after: null
+  new_resources: []
+tests:
+  - id: required-test-evidence
+    status: planned
+    evidence: []
+pending_approvals:
+  - Public Skill approval remains pending.

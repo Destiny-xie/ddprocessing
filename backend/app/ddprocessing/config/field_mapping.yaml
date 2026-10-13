@@ -1,0 +1,48 @@
+# 钻孔数据字段映射表
+# 原始 Excel 字段名 → 标准字段名
+# 供后端字段映射使用，Agent 不直接使用此文件
+
+# ── 采样信息表 ──
+sample_table:
+  钻孔编号: hole_id
+  孔段起始(m): from_depth
+  孔段终止(m): to_depth
+  样长(m): sample_length
+  岩矿心长(m): core_length
+  Au(g/t): au_grade
+  岩性: lithology
+  岩性描述: lithology_description
+  上下5m岩性: lithology_around_5m
+  上下10m岩性: lithology_around_10m
+  测试标签: test_tag
+
+# ── 钻孔位置表 ──
+collar_table:
+  钻孔编号: hole_id
+  X坐标: x
+  Y坐标: y
+  Z坐标: z
+  总长度: total_depth
+  勘探号: exploration_id
+  测试标签: collar_test_tag
+
+# ── 钻孔形态表 ──
+survey_table:
+  钻孔编号: hole_id
+  孔段范围: measured_depth
+  X轴夹角（°）: x_angle
+  Z轴夹角（°）: z_angle
+  测试标签: survey_test_tag
+
+# ── 岩性表 ──
+lithology_table:
+  钻孔编号: hole_id
+  起始深度(m): from_depth
+  终止深度(m): to_depth
+  岩性: lith_lithology
+  岩性描述: lith_lithology_description
+  细节: detail
+  细节&描述: detail_description
+  地层标号: formation_code
+  地层名称: formation_name
+  测试标签: lith_test_tag

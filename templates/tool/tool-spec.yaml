@@ -1,0 +1,52 @@
+schema_version: "1.2"
+tool_id: null
+business_goal: null
+non_goals: []
+business_object: null
+when_to_use: []
+when_not_to_use: []
+known_failure_scenarios: []
+preconditions: []
+postconditions: []
+invariants: []
+result_semantics: null
+operator_dependencies: []
+quality_semantics:
+  mode: not_applicable
+  description: ""
+  thresholds: {}
+applicability:
+  mode: static
+  conditions: []
+execution_contract:
+  status_query: false
+  cancellation: unsupported
+  recovery: none
+  persistence: none
+capabilities:
+  dynamic_assessment: false
+  external_io: false
+  mutating: false
+  artifact_producing: false
+  quality_gated: false
+  explicit_state_handle: false
+  execution_mode: inline
+  cancelable: false
+  retryable: false
+  scientific_domain: false
+  resource_intensive: false
+  security_sensitive: false
+  untrusted_external_content: false
+  streaming: false
+projection_sources:
+  summary: optional
+  parameters: optional
+  visualization: none
+  evidence: optional
+  actions: none
+x_extensions: {}
+
+# 仅在 Capability/行为触发时新增对应合同：
+# resource_access / side_effects / permissions / confirmation / replay_safety /
+# idempotency / retryability / rollback / resource_limits / state_contract /
+# artifact_contract / scientific_validation / trust_profile / streaming_contract

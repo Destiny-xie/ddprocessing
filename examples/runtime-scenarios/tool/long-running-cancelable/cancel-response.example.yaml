@@ -1,0 +1,5 @@
+operation: cancel_response
+execution_id: exec-scan-1
+state: cancelled
+accepted: true
+reason: caller requested cancellation

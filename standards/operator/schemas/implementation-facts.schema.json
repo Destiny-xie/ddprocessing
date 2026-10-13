@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operator_id",
+    "version",
+    "implementation",
+    "derived_capabilities",
+    "operator_calls"
+  ],
+  "properties": {
+    "schema_version": {},
+    "operator_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "implementation": {
+      "type": "object"
+    },
+    "derived_capabilities": {
+      "type": "array"
+    },
+    "operator_calls": {
+      "type": "array"
+    }
+  },
+  "additionalProperties": true
+}

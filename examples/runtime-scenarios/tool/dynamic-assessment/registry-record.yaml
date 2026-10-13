@@ -1,0 +1,23 @@
+schema_version: '1.2'
+tool_id: geo.dataset.inspect_applicability
+version: 1.0.0
+visibility: public
+scope: domain
+domain: geospatial
+lifecycle: stable
+risk_tier: low
+owner: team-geo-platform
+approval:
+  status: approved
+  approved_by: team-geo-platform-lead
+  approved_at: '2026-06-01T09:00:00Z'
+exposure:
+  agent_direct: true
+  skill_allowed: true
+  workflow_allowed: true
+  api_allowed: true
+  ui_action_allowed: false
+replaced_by: null
+deprecated_since: null
+metadata:
+  example_only: true

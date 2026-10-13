@@ -1,0 +1,419 @@
+manifest_version: "2.0"
+generated_at: "2026-10-09T00:00:00+08:00"
+
+feature:
+  name: terminology_normalization
+  mode: refactor_existing
+  goal: 将地质术语规范化从特征提取阶段前置到数据接入之后、QC 之前，作为独立的"地质定名审查"模块，对 geology_interval 的 rock_name 与 description 做可审核的词典统一术语，支持预览—确认—应用闭环，产出规范化后分层表新版本与定名审查报告。
+  user: 地质数据处理员通过 Agent 对话触发
+  trigger: 数据接入完成、数据集注册后，Agent 在对话中主动列出可选步骤；用户选择"地质定名审查/术语统一"时进入。也可由用户直接要求"统一岩性名称""规范描述术语"时触发。
+  raw_inputs: [已注册 geology_interval 数据集(active_dataset_id), 项目四类临时词典(lithology/alteration/mineral/structure)]
+  final_outputs: [规范化后数据集新版本(normalized_rock_name/normalized_description 列), 定名审查报告, 逐行替换证据与审查记录]
+  success_criteria:
+    - 数据接入后、QC 前可触发预览，预览返回受影响行数、替换次数、按域/按映射统计与最多 20 条逐行对照
+    - 用户明确确认后 apply 生成不可变新版本，原字段 rock_name/description 不被覆盖
+    - 新版本包含 normalized_rock_name/normalized_description，旧确认单不可重放
+    - 无变化预览返回 no_changes，不创建确认单、不生成新版本
+    - 审查记录保存 review_id，供审计与回退
+  main_flow: [数据接入完成, Agent 列出可选步骤菜单, 用户选择地质定名审查, run_terminology_normalization(preview), 对话展示原始定名↔规范化定名对照, 用户确认, run_terminology_normalization(apply, confirmation_id), 生成新版本与审查报告, 对话汇报摘要]
+  exception_scenarios: [数据集不存在, row_id 缺失/重复, 词典冲突或映射链, 预览后源数据变化, 确认单过期/已消费/不匹配, 数据写入失败, 审计状态更新失败]
+  human_decisions: [是否进行定名审查(步骤选择), 是否采纳预览结果(确认 apply), 词典内容维护(人工改配置文件)]
+  related_features:
+  - {数据接入(上游: 提供 geology_interval 数据集)}
+  - {数据质量检查(下游: 在规范化之后执行)}
+  - {特征提取(待定: 是否保留另行决策, 不再承担词典映射)}
+  uncertainties:
+  - {id: R15, level: must, item: 定名要素解析与建议定名, agent_value: 留接口不实现, user_reply: 留接口，后续接 ML/LLM}
+  - {id: R16, level: must, item: 词典是否扩展 6 域, agent_value: 不扩展, user_reply: 按 MVP 现状(4 域)}
+  - {id: R19, level: must, item: 旧 apply 处置, agent_value: 标记 deprecated, user_reply: 方案 A 确认}
+  - {id: S03, level: must, item: feature-extraction 存留, agent_value: 本次保持原样, user_reply: 全部确认}
+
+business_process:
+  name: 数据接入后地质术语规范化与定名审查
+  source: [MVP 实现 backend/app/ddprocessing/terminology_normalization, ZuanKong_web_demo 原型, 用户需求]
+  steps:
+  - {id: BP01, name: 数据接入完成, actor: 系统, input: [用户上传 DOCX], output: [注册数据集 active_dataset_id], business_question: 产出 6 类标准表并注册数据集, nature: 数据接入, depends_on: []}
+  - {id: BP02, name: 列出可选工作步骤, actor: Agent, input: [接入汇总], output: [步骤菜单], business_question: 让用户选择下一步模块, nature: 对话编排, depends_on: [BP01]}
+  - {id: BP03, name: 用户选择定名审查, actor: 用户, input: [步骤菜单], output: [选择结果], business_question: 决定进入哪一模块, nature: 人机决策, depends_on: [BP02]}
+  - {id: BP04, name: 生成术语规范化预览, actor: 系统, input: [数据集, 四类词典], output: [逐行差异与统计], business_question: 预览词典替换效果, nature: 确定性计算, depends_on: [BP03]}
+  - {id: BP05, name: 对话展示原始↔规范化对照, actor: Agent, input: [预览结果], output: [对照展示], business_question: 让地质人员审核替换结果, nature: 展示, depends_on: [BP04]}
+  - {id: BP06, name: 用户确认采纳, actor: 用户, input: [对照展示], output: [确认结果], business_question: 决定是否应用替换, nature: 人机决策(HITL), depends_on: [BP05]}
+  - {id: BP07, name: 应用并保存新版本, actor: 系统, input: [确认单, 预览], output: [规范化新版本], business_question: 写不可变版本并留痕, nature: 数据写入, depends_on: [BP06]}
+  - {id: BP08, name: 保存审查报告, actor: 系统, input: [审查结果], output: [review 记录], business_question: 供审计与回退, nature: 数据写入, depends_on: [BP07]}
+  - {id: BP09, name: 对话汇报摘要, actor: Agent, input: [新版本与报告], output: [摘要], business_question: 告知用户结果, nature: 展示, depends_on: [BP07, BP08]}
+
+capabilities:
+- id: CAP01
+  name: 词典术语匹配替换
+  objective: 用词典对 rock_name/description 做确定性、可审计的术语替换
+  inputs: [文本值, 词典条目]
+  outputs: [规范化文本, 非重叠替换 spans]
+  business_rules: [最长词优先, 已规范词保护, 冲突/映射链 fail-closed]
+  from_steps: [BP04]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 跨项目可复用
+  evidence: {status: known, source: MVP operator.py}
+  uncertainties: []
+- id: CAP02
+  name: 审查记录构建
+  objective: 从源数据与词典生成可审计的逐行规范化预览与统计
+  inputs: [DataFrame, 词典条目]
+  outputs: [TerminologyReview]
+  business_rules: [row_id 唯一, 字段存在, 三指纹, 原始字段保留]
+  from_steps: [BP04]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 项目内
+  evidence: {status: known, source: MVP core.py}
+  uncertainties: []
+- id: CAP03
+  name: 确认绑定与应用
+  objective: 校验确认单、源数据指纹与词典指纹后应用规范化并写新版本
+  inputs: [确认单, 数据集, 审查记录]
+  outputs: [规范化新版本, 应用状态]
+  business_rules: [确认单一次性, 指纹匹配, 源数据未变, 版本不可变]
+  from_steps: [BP06, BP07]
+  deterministic: partial
+  expert_judgement: []
+  stateful: true
+  reusable_scope: 项目内
+  evidence: {status: known, source: MVP binding.py}
+  uncertainties: []
+- id: CAP04
+  name: 对话式审查编排
+  objective: 引导 Agent 完成 预览→展示对照→确认→应用 的短程交互
+  inputs: [数据集, 用户意图]
+  outputs: [对照展示, 确认请求, 应用结果摘要]
+  business_rules: [preview 先于 apply, 未确认不应用, 临时词典提示, 无变化/跳过停止]
+  from_steps: [BP02, BP03, BP05, BP06, BP09]
+  deterministic: no
+  expert_judgement: [何时停下等用户确认]
+  stateful: true
+  reusable_scope: 项目内任务方法
+  evidence: {status: known, source: MVP SKILL.md}
+  uncertainties: []
+- id: CAP05
+  name: 接入后步骤菜单
+  objective: 数据接入完成后在对话中列出可选工作步骤供用户选择
+  inputs: [接入汇总]
+  outputs: [步骤菜单]
+  business_rules: [不自动触发任何模块, 用户明确选择后进入]
+  from_steps: [BP02, BP03]
+  deterministic: no
+  expert_judgement: [菜单措辞与顺序]
+  stateful: false
+  reusable_scope: 项目内
+  evidence: {status: known, source: 用户需求 R02}
+  uncertainties: []
+
+architecture_allocation:
+- {capability: CAP01, decision: operator, rationale: 单一稳定确定性计算、纯内存、无 IO、可独立测试, elements: [{layer: operator, name: ddprocessing.terminology_normalization}], hitl: []}
+- {capability: CAP02, decision: tool, rationale: 审查构建含行循环与摘要统计，属 Tool 内部组装，Operator 仅提供替换原语, elements: [{layer: tool, name: run_terminology_normalization}], hitl: []}
+- {capability: CAP03, decision: tool, rationale: 确认绑定、版本写入与 Agent state 属 Tool Runtime 职责, elements: [{layer: tool, name: run_terminology_normalization}], hitl: []}
+- {capability: CAP04, decision: skill, rationale: 对话编排、HITL 与任务级输出约束属于 Skill, elements: [{layer: skill, name: terminology-normalization}], hitl: [S01]}
+- {capability: CAP05, decision: skill, rationale: 步骤菜单路由是对话行为，属 Skill/Agent 编排, elements: [{layer: skill, name: data-ingestion}], hitl: [S02]}
+
+refactor:
+  source: backend/app/ddprocessing/
+  as_is:
+  - {element: run_terminology_normalization, type: tool, responsibility: 术语规范化预览与应用}
+  - {element: run_lexicon_management.apply, type: tool, responsibility: 旧词典直接替换}
+  - {element: feature-extraction, type: skill, responsibility: 词典映射+特征评分}
+  - {element: terminology-normalization, type: skill, responsibility: 术语规范化审查}
+  - {element: data-ingestion, type: skill, responsibility: 数据接入引导}
+  diagnosis: [旧 apply 采用顺序替换且覆盖源列，无审查确认与审计, 术语统一原位于特征提取阶段，与定名审查分离, feature-extraction 是否保留评分未定]
+  mapping:
+  - {as_is: run_terminology_normalization, layer: tool, action: REFACTOR, to: run_terminology_normalization}
+  - {as_is: run_lexicon_management.apply, layer: tool, action: DELETE, to: null}
+  - {as_is: feature-extraction, layer: skill, action: KEEP, to: null}
+  - {as_is: terminology-normalization, layer: skill, action: REFACTOR, to: terminology-normalization}
+  - {as_is: data-ingestion, layer: skill, action: REFACTOR, to: data-ingestion}
+  - {as_is: null, layer: skill, action: NEW, to: terminology-normalization}
+  behavior_preservation: 术语规范化替换算法与预览/应用闭环行为不变；仅扩展 preview 输出字段与 Skill 编排方式。
+  tests_disposition: [保留 MVP 20 项测试, 新增 preview 对照字段完整性测试, 新增 apply 语义不变回归测试]
+
+operators:
+- name: ddprocessing.terminology_normalization
+  category: Text
+  capability: 对单个文本值做确定性、可审计的词典术语替换
+  action: REUSE
+  scope: domain
+  layer_reason: 单一稳定确定性计算、纯内存、无 IO、可独立测试
+  input:
+  - {name: value, type: nullable text}
+  - {name: entries, type: sequence of LexiconEntry}
+  output:
+  - {name: NormalizedText, type: dataclass, description: 规范化文本 + 非重叠替换 spans}
+  parameters: []
+  validation: [空词/冲突/映射链 fail-closed]
+  preconditions: [词典条目已通过 prepare_lexicon_entries 校验]
+  algorithm: 保守 Unicode 归一 + 最长词优先 + 已规范词保护 + 单次确定性替换
+  dependencies: [标准库 unicodedata/hashlib/json]
+  side_effects: none
+  deterministic: true
+  errors: [ContractError(TERMINOLOGY_CONTRACT_INVALID)]
+  performance: O(text_length * dictionary_size)
+  tests: [现有 test_operator.py 20 项覆盖]
+  called_by: [run_terminology_normalization]
+  decision: MVP 已实现并通过测试，直接复用不重写；预留 suggested_name/parsed_elements 接口字段不实现
+  capabilities: [CAP01]
+- name: parse_geology_naming_elements
+  category: Text
+  capability: 从地质描述文本解析定名要素(母岩/蚀变/矿化/构造/脉体/接触/产状/子区间事件)
+  action: NEW
+  scope: domain
+  layer_reason: 预留接口占位，本期不实现(留接口)
+  input:
+  - {name: rock_name, type: str}
+  - {name: description, type: str}
+  output:
+  - {name: parsed_elements, type: dict, description: 各要素关键词列表与子区间事件(预留, 默认空)}
+  parameters: []
+  validation: []
+  preconditions: []
+  algorithm: 未实现，后续接 ML/LLM 或规则解析
+  dependencies: []
+  side_effects: none
+  deterministic: false
+  errors: []
+  performance: ""
+  tests: []
+  called_by: []
+  decision: 用户要求留接口不实现；本期仅在 review schema 预留字段，不写空壳算子
+  capabilities: [CAP01]
+
+- name: generate_suggested_name
+  category: Text
+  capability: 由解析要素与原始定名生成建议定名
+  action: NEW
+  scope: domain
+  layer_reason: 预留接口占位，本期不实现(留接口)
+  input:
+  - {name: parsed_elements, type: dict}
+  - {name: rock_name, type: str}
+  output:
+  - {name: suggested_name, type: str, description: 建议定名(预留, 默认 null)}
+  parameters: []
+  validation: []
+  preconditions: []
+  algorithm: 未实现，后续实现
+  dependencies: []
+  side_effects: none
+  deterministic: false
+  errors: []
+  performance: ""
+  tests: []
+  called_by: []
+  decision: 用户要求留接口不实现；本期仅在 review schema 预留字段，不写空壳算子
+  capabilities: [CAP01]
+
+tools:
+- name: run_terminology_normalization
+  purpose: 预览或应用地质术语规范化；应用前必须使用预览返回的 confirmation_id
+  action: EXTEND
+  inputs:
+  - {name: action, type: str, source: user}
+  - {name: dataset_id, type: str, source: state.active_dataset_id, derived: true}
+  - {name: domains, type: list, source: user}
+  - {name: confirmation_id, type: str, source: preview}
+  parameters:
+  - name: action
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: required, skill: user}
+    resolution: {primary: user}
+    reason: 用户选择 preview/apply
+  - name: dataset_id
+    placement: tool
+    class: derived
+    binding: {provider: tool_internal, method: derive_and_validate, source: runtime.state.active_dataset_id}
+    exposure: {tool_api: none, skill: none}
+    resolution: {primary: derived}
+    reason: 数据集 ID 由上游写入 state
+  - name: domains
+    placement: tool
+    class: user
+    default: '[lithology, alteration, mineral, structure]'
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: optional, skill: auto}
+    resolution: {primary: default}
+    reason: 词典领域筛选，默认全部 4 域
+  - name: confirmation_id
+    placement: tool
+    class: derived
+    binding: {provider: tool_internal, method: derive_and_validate, source: preview 返回注入}
+    exposure: {tool_api: none, skill: none}
+    resolution: {primary: derived}
+    reason: apply 必须携带 preview 返回的确认单
+  outputs:
+  - {name: Command, type: langgraph, description: 状态引用 + ToolMessage(预览对照/应用摘要)}
+  modules:
+  - {name: resolve_dataset_id, role: input_adapter, operator: null, io: true}
+  - {name: load_dataset, role: input_adapter, operator: null, io: true}
+  - {name: load_lexicon, role: input_adapter, operator: null, io: true}
+  - {name: prepare_lexicon_entries, role: processing, operator: ddprocessing.terminology_normalization}
+  - {name: build_terminology_review, role: processing, operator: ddprocessing.terminology_normalization}
+  - {name: route_action, role: processing, operator: null, description: preview/apply 路由}
+  - {name: apply_review_columns, role: processing, operator: null, description: 添加 normalized_* 列}
+  - {name: consume_confirmation, role: runtime, operator: null, io: true}
+  - {name: save_dataset_snapshot, role: output, operator: null, io: true}
+  - {name: mark_terminology_review_applied, role: output, operator: null, io: true}
+  operators: [ddprocessing.terminology_normalization]
+  parameter_mapping:
+    action: run_terminology_normalization 参数
+    domains: prepare_lexicon_entries 词典域选择
+    dataset_id: load_dataset 数据集解析
+  io: 读注册数据集 CSV + 读 4 词典 JSON + 写 review JSON + 写 confirmation JSON + 消费确认单 + 写不可变版本 CSV + 更新 review 状态
+  state: 跨调用存 state 引用(review_id/status/summary)，逐行大对象不存
+  validation: [action 合法, domains 合法, row_id 非空唯一, 至少含 rock_name/description, entries 非空]
+  error_handling: {数据集不存在: blocked, 词典冲突/链: blocked, 数据变化: blocked, 确认单失效: blocked, 写失败: failed, 审计失败: applied_with_audit_warning}
+  result_qc: [三指纹绑定, 行集合相等, 单次确认单防重放, 版本不可变]
+  side_effects: [写 review/confirmation/新版本/状态更新]
+  called_by: [terminology-normalization]
+  test_cases: [现有 20 项, 新增 preview 对照字段, 新增 apply 语义回归]
+  decision: 复用 MVP 工具并扩展 preview 输出，兼容原契约
+  capabilities: [CAP02, CAP03]
+- name: run_lexicon_management
+  purpose: 管理词典操作，扫描未登记词、提取指标关键词
+  action: EXTEND
+  inputs:
+  - {name: action, type: str, source: user}
+  - {name: dataset_id, type: str, source: state}
+  - {name: domains, type: list, source: user}
+  parameters:
+  - name: action
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: required, skill: user}
+    resolution: {primary: user}
+    reason: scan/keywords 保留，apply 已 deprecated
+  - name: dataset_id
+    placement: tool
+    class: derived
+    binding: {provider: tool_internal, method: derive_and_validate}
+    exposure: {tool_api: none, skill: none}
+    resolution: {primary: derived}
+    reason: 数据集 ID 由 state 提供
+  - name: domains
+    placement: tool
+    class: user
+    default: '[lithology, alteration, mineral, structure]'
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: optional, skill: auto}
+    resolution: {primary: default}
+    reason: 词典领域筛选
+  outputs:
+  - {name: Command, type: langgraph, description: scan/keywords 结果}
+  modules:
+  - {name: route_action, role: processing, operator: null, description: scan/keywords 保留, apply deprecated}
+  operators: [extract_unique_tokens, filter_unmapped_terms, extract_indicator_keywords]
+  parameter_mapping: {}
+  io: 读 CSV + 读词典 JSON
+  state: 无跨调用状态
+  validation: [action 合法]
+  error_handling: {apply: deprecated 提示}
+  result_qc: []
+  side_effects: none
+  called_by: [feature-extraction(待定), 未来词典管理流程]
+  test_cases: [scan/keywords 保留测试]
+  decision: apply 标记 deprecated，scan/keywords 保留
+  capabilities: []
+
+skills:
+- name: terminology-normalization
+  purpose: 引导 Agent 完成数据接入后的地质术语规范化审查：预览 → 对话展示原始↔规范化对照 → 用户确认 → 应用
+  action: NEW
+  trigger: 数据接入后用户选择"地质定名审查/术语统一"，或直接要求统一岩性名称/规范描述术语
+  preconditions: [active_dataset_id 已注册, 数据含稳定唯一 row_id, 至少存在 rock_name 或 description]
+  inputs: [active_dataset_id(从 state 读取)]
+  tools:
+  - {name: run_terminology_normalization, action: EXTEND}
+  workflow: "数据接入完成\n  ↓\nAgent 列出可选步骤(定名审查/质量检查/查看六表)\n  ↓\n用户选择地质定名审查\n  ↓\nrun_terminology_normalization(action=preview)\n  ↓\n对话展示 原始定名↔规范化定名 对照 + 替换统计 + 最多20条样例\n  ↓\n说明当前为项目临时词典，不代表行业标准\n  ↓\n等待用户明确确认\n  ├── 确认 -> run_terminology_normalization(action=apply, confirmation_id)\n  │          报告新版本 + normalized_* 字段 + 审查报告\n  ├── 跳过 -> 汇报并停止\n  └── 无变化(no_changes) -> 汇报并停止"
+  branches:
+  - {condition: 预览无变化, path: no_changes 汇报后停止}
+  - {condition: 预览后数据变化/确认单失效, path: 提示重新 preview}
+  - {condition: 用户跳过, path: 汇报后停止}
+  parameter_strategy:
+    action: {resolution: user, rule: preview/apply 由用户选择}
+    domains: {resolution: default, rule: 默认全部 4 域}
+    confirmation_id: {resolution: derived, rule: 由 preview 返回注入}
+  hitl:
+  - {condition: 预览结果展示后, ask: 是否采纳这些术语规范化替换, default: 等待用户明确确认，不自动 apply}
+  retry: {apply 失败/过期: 重新 preview 后重试, 不自动重放旧确认单}
+  validation: [替换计数合理, 新版本存在, 原字段未覆盖, normalized_* 列存在]
+  outputs: [规范化后数据集新版本, 定名审查报告, review_id]
+  references: []
+  decision: 术语规范化独立成模块，全新设计不沿用老 feature-extraction 词典步骤
+  capabilities: [CAP04]
+- name: data-ingestion
+  purpose: 数据接入完成后，在对话中主动列出可选工作步骤菜单，等待用户选择后再进入对应模块
+  action: EXTEND
+  trigger: run_data_ingestion 返回 ready 后
+  preconditions: [数据集注册完成]
+  inputs: [接入汇总统计]
+  tools: []
+  workflow: "数据接入完成\n  ↓\nAgent 在对话列出可选步骤:\n   ① 地质定名审查/术语统一\n   ② 数据质量检查\n   ③ 查看六张结构化表\n  ↓\n用户选择\n  ├── ① -> terminology-normalization\n  ├── ② -> quality-check\n  └── ③ -> 展示六表统计\n  ↓\n不自动触发任何模块"
+  branches:
+  - {condition: 用户选择①, path: 进入 terminology-normalization}
+  - {condition: 用户选择②, path: 进入 quality-check}
+  - {condition: 用户选择③, path: 展示六表统计}
+  - {condition: 用户未明确选择, path: 等待}
+  parameter_strategy: {}
+  hitl:
+  - {condition: 接入完成后, ask: 下一步做什么(定名审查/质量检查/查看六表), default: 等待用户选择，不自动触发}
+  retry: {用户回复歧义: 重新列出菜单}
+  validation: [用户做出明确选择]
+  outputs: [用户选择的下一步模块]
+  references: []
+  decision: 增加接入后步骤菜单，路由到独立模块
+  capabilities: [CAP05]
+- name: feature-extraction
+  purpose: 特征评分分析(存留待定)
+  action: KEEP
+  trigger: 待定(是否保留另行决策)
+  preconditions: []
+  inputs: []
+  tools:
+  - {name: run_feature_scoring, action: KEEP}
+  workflow: "本次不重构，保持原样；词典映射 apply 已 deprecated，评分是否保留待后续决策"
+  branches: []
+  parameter_strategy: {}
+  hitl: []
+  retry: {}
+  validation: []
+  outputs: []
+  references: []
+  decision: 存留待后续单独决策，本次不做破坏性改动
+  capabilities: []
+
+parameter_flow:
+- {name: action, owner: tool.run_terminology_normalization, class: user, binding: {provider: tool_api, method: explicit}, exposure: {tool_api: required, skill: user}, resolution: {primary: user}}
+- {name: dataset_id, owner: tool.run_terminology_normalization, class: derived, binding: {provider: tool_internal, method: derive_and_validate}, exposure: {tool_api: none, skill: none}, resolution: {primary: derived}}
+- {name: domains, owner: tool.run_terminology_normalization, class: user, default: '[lithology, alteration, mineral, structure]', binding: {provider: tool_api, method: explicit}, exposure: {tool_api: optional, skill: auto}, resolution: {primary: default}}
+- {name: confirmation_id, owner: tool.run_terminology_normalization, class: derived, binding: {provider: tool_internal, method: derive_and_validate}, exposure: {tool_api: none, skill: none}, resolution: {primary: derived}}
+- {name: action, owner: tool.run_lexicon_management, class: user, binding: {provider: tool_api, method: explicit}, exposure: {tool_api: required, skill: user}, resolution: {primary: user}}
+- {name: dataset_id, owner: tool.run_lexicon_management, class: derived, binding: {provider: tool_internal, method: derive_and_validate}, exposure: {tool_api: none, skill: none}, resolution: {primary: derived}}
+- {name: domains, owner: tool.run_lexicon_management, class: user, default: '[lithology, alteration, mineral, structure]', binding: {provider: tool_api, method: explicit}, exposure: {tool_api: optional, skill: auto}, resolution: {primary: default}}
+
+decisions:
+- {id: ADR01, question: 定名要素解析与建议定名是否本期实现, decision: 否，仅留接口, reason: 用户要求留接口，后续接 ML/LLM；本期只做词典统一术语闭环, confirmed_by: HITL#1-R15}
+- {id: ADR02, question: 词典是否扩展为 6 域, decision: 否，维持 4 域, reason: 用户按 MVP 现状, confirmed_by: HITL#1-R16}
+- {id: ADR03, question: 旧 run_lexicon_management(action=apply) 如何处置, decision: 标记 deprecated, reason: 与安全审查契约冲突，由新工具取代；scan/keywords 保留, confirmed_by: HITL#1-R19 + HITL#2b-T02}
+- {id: ADR04, question: feature-extraction 是否保留, decision: 本次保持原样，待后续决策, reason: 用户表示"是否保留评分未定", confirmed_by: HITL#2c-S03}
+- {id: ADR05, question: 审查交互形态, decision: 对话展示原始↔规范化定名对照，用户对话确认, reason: 当前为 Agent 对话功能开发，不设计前端逐层审查页面, confirmed_by: HITL#2c-S01 + HITL#2b-T01}
+- {id: ADR06, question: 数据接入后是否自动触发下一步, decision: 不自动触发，Agent 列出步骤菜单由用户选择, reason: 用户要求 R02, confirmed_by: HITL#2c-S02}
+
+development_tasks:
+- {id: D01, layer: operator, task: 复用 MVP ddprocessing.terminology_normalization，仅预留 suggested_name/parsed_elements 接口字段, depends_on: [], status: todo}
+- {id: D02, layer: tool, task: 扩展 run_terminology_normalization preview 输出：change_samples 增加 original/normalized rock_name 与 description 对照字段, depends_on: [D01], status: todo}
+- {id: D03, layer: tool, task: 标记 run_lexicon_management(action=apply) 为 deprecated 并移除 feature-extraction 调用, depends_on: [], status: todo}
+- {id: D04, layer: skill, task: 重写 terminology-normalization/SKILL.md 为对话式审查编排(独立模块), depends_on: [D02], status: todo}
+- {id: D05, layer: skill, task: 扩展 data-ingestion/SKILL.md 增加接入后步骤菜单, depends_on: [], status: todo}
+- {id: D06, layer: test, task: 新增 preview 对照字段完整性测试, depends_on: [D02], status: todo}
+- {id: D07, layer: test, task: 新增 apply 语义不变回归测试, depends_on: [D02], status: todo}
+- {id: D08, layer: registry, task: 更新 config.yaml 注册与 artifacts manifest 生成, depends_on: [D02, D03, D04, D05, D06, D07], status: todo}

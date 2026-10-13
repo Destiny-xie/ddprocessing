@@ -1,0 +1,138 @@
+schema_version: "1.0"
+tool_id: ddprocessing.run_terminology_normalization
+business_goal: Preview and, after explicit confirmation, persist terminology-normalized geological text without overwriting source fields.
+non_goals:
+  - Approve or edit dictionary content.
+  - Infer terminology outside the current dictionaries.
+  - Perform geological interpretation or quality analysis.
+business_object: A registered geology_interval dataset version and its terminology review artifact.
+when_to_use:
+  - After data ingestion when the user requests naming review or terminology normalization.
+when_not_to_use:
+  - When no registered dataset or stable row_id is available.
+  - When semantic interpretation beyond literal dictionary mappings is required.
+known_failure_scenarios:
+  - Dictionary aliases conflict or form a non-idempotent chain.
+  - Source data changes after preview.
+  - Confirmation is missing, expired, mismatched, or already consumed.
+preconditions:
+  - active_dataset_id or dataset_id identifies a registered dataset.
+  - row_id is non-empty and unique.
+  - rock_name or description exists.
+postconditions:
+  - Preview persists an immutable review and one-time confirmation without creating a dataset version.
+  - Apply creates one new dataset snapshot with normalized fields while preserving original fields.
+invariants:
+  - Apply cannot execute without a matching unconsumed confirmation.
+  - Source fingerprints must match between preview and apply.
+  - No-change previews do not create confirmations or dataset versions.
+result_semantics: Returns a LangGraph Command containing status, review summary, state references, and a ToolMessage.
+operator_dependencies:
+  - operator_id: ddprocessing.terminology_normalization
+    version_range: ">=0.1.0,<1.0.0"
+    purpose: Validate dictionaries, match terms, emit evidence spans, and fingerprint source rows.
+    input_mapping:
+      dataset_text: value
+      lexicon_files: domain_mappings
+    output_mapping:
+      normalized_text: normalized_* columns
+      changes: review evidence
+    error_mapping:
+      ValueError: blocked Tool result
+    required: true
+quality_semantics:
+  mode: informational
+  description: Replacement counts are review evidence, not an automatic quality gate.
+resource_access:
+  reads:
+    - resource: registered dataset CSV
+    - resource: project lexicon JSON files
+    - resource: terminology review and confirmation files during apply
+  remote_reads: []
+side_effects:
+  creates:
+    - resource: terminology review JSON on preview with changes
+    - resource: confirmation JSON on preview with changes
+    - resource: immutable dataset CSV version on confirmed apply
+  updates:
+    - resource: confirmation consumed flag
+    - resource: terminology review applied status
+    - resource: Agent state references and summaries
+  deletes: []
+  publishes: []
+  sends: []
+  remote_mutations: []
+permissions:
+  required: false
+  scopes: []
+confirmation:
+  mode: conditional
+  binding_fields:
+    - dataset_id
+    - review_id
+    - source_fingerprint
+    - lexicon_fingerprint
+    - normalized_fingerprint
+replay_safety:
+  mode: conditional
+  constraints:
+    - Preview is replay-safe; apply confirmation is single-use.
+idempotency:
+  mode: supported
+  key_scope: confirmation_id
+  duplicate_behavior: A consumed confirmation returns blocked and creates no additional version.
+retryability:
+  mode: not_retryable
+  retryable_errors: []
+  constraints:
+    - Generate a fresh preview after any failed or stale apply.
+rollback:
+  mode: supported
+  description: Dataset versions are immutable; callers can keep using the parent version.
+resource_limits:
+  mode: not_applicable
+  limits: {}
+applicability:
+  mode: static
+  conditions:
+    - Registered ingestion dataset with compatible text fields.
+execution_contract:
+  status_query: false
+  cancellation: unsupported
+  recovery: none
+  persistence: none
+state_contract:
+  schema_version: "1.0"
+  reference_types:
+    - state_ref
+    - artifact_ref
+  compatibility_rules:
+    - Agent state stores only review IDs, status, summary, confirmation reference, and active version.
+artifact_contract:
+  candidate_types:
+    - terminology_review
+    - dataset_snapshot
+  requires_revision: true
+  requires_hash: true
+  requires_lineage: true
+capabilities:
+  dynamic_assessment: false
+  external_io: true
+  mutating: true
+  artifact_producing: true
+  quality_gated: false
+  explicit_state_handle: true
+  execution_mode: inline
+  cancelable: false
+  retryable: false
+  scientific_domain: false
+  resource_intensive: false
+  security_sensitive: false
+  untrusted_external_content: false
+  streaming: false
+projection_sources:
+  summary: required
+  parameters: required
+  visualization: none
+  evidence: required
+  actions: required

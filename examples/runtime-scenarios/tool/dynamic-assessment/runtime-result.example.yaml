@@ -1,0 +1,14 @@
+execution_state: completed
+completion_state: complete
+quality_state: not_applicable
+result:
+  applicable: false
+  missing_conditions:
+  - crs
+error: null
+diagnostics:
+- level: info
+  code: NOT_APPLICABLE
+  message: CRS missing
+execution_ref: exec-assess-1
+artifact_refs: []

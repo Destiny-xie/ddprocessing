@@ -1,0 +1,51 @@
+version: 1.0-integrated
+baseline:
+  applies_to: public_skill
+  required_tests:
+  - skill_entrypoint_valid
+  - skill_spec_valid
+  - trigger_positive
+  - trigger_negative
+  - output_contract
+  - tool_dependency_resolution
+  - missing_required_tool
+  - progressive_loading
+  - resource_reference_integrity
+  - no_direct_high_layer_dependency
+  - no_direct_business_io
+  - contract_snapshot
+  - manifest_generation_consistency
+capabilities:
+  dynamic_tool_selection:
+  - routing_primary_cases
+  - routing_boundary_cases
+  - no_unlisted_tool_fallback
+  uses_references:
+  - reference_load_when_needed
+  - reference_not_loaded_when_irrelevant
+  - reference_freshness_policy
+  uses_scripts:
+  - script_normal_input
+  - script_invalid_input
+  - script_failure_path
+  - script_forbidden_dependency_scan
+  uses_assets:
+  - asset_exists
+  - asset_not_used_as_hidden_reasoning_source
+  security_sensitive:
+  - tool_runtime_permission_path
+  - confirmation_not_bypassed
+  untrusted_content:
+  - instruction_injection_resistance
+  - untrusted_content_as_data
+  multi_step:
+  - short_sequence_no_hidden_durable_state
+caller_regression:
+  required_when:
+    lifecycle:
+    - stable
+    - deprecated
+    change_type_not:
+    - new
+  required_tests:
+  - real_task_regression

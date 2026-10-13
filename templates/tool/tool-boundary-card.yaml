@@ -1,0 +1,24 @@
+schema_version: '1.2'
+status: candidate
+business_goal: null
+non_goals: []
+business_object: null
+trigger: null
+preconditions: []
+postconditions: []
+inputs_summary: null
+result_summary: null
+side_effect_summary: null
+operator_dependencies: []
+layering_rationale:
+  why_not_operator: null
+  why_not_skill: null
+  why_not_workflow: null
+  why_not_adapter_or_binding: null
+  why_not_existing_tool: null
+search_evidence:
+  main_candidates: []
+  lifecycle_relations: []
+  callers_checked: []
+final_decision: null
+blockers: []

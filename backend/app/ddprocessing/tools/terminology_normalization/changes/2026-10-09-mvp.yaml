@@ -1,0 +1,54 @@
+schema_version: "1.0"
+change_id: terminology-normalization-tool-mvp-2026-10-09
+tool_id: ddprocessing.run_terminology_normalization
+from_version: null
+to_version: 0.1.0
+change_type: new
+decision: new_tool
+search_summary:
+  requested_goal: Build a safe terminology-normalization MVP from current project data and dictionaries.
+  main_candidates:
+    - path: backend/app/ddprocessing/tools/run_lexicon_management.py
+      finding: Existing apply path is incompatible with current fields and confirmation requirements.
+  rejected_candidates:
+    - candidate: compatible_extend run_lexicon_management
+      reason: Would preserve a mixed scan/keyword/mutation contract and unsafe legacy behavior.
+  lifecycle_relations:
+    - Experimental new Tool; no existing Tool is deprecated by this change.
+layering_decision:
+  boundary: tool
+  rationale: Owns local I/O, confirmation, versioned mutation, and Operator composition for one business action.
+contract_snapshot_diff:
+  changed: true
+  details: New 0.1.0 contract candidate.
+  evidence: [tool.spec.yaml]
+operator_impact:
+  changed: true
+  details: Adds a dependency on the new pure terminology-normalization Operator.
+  evidence: [core.py]
+caller_impact:
+  changed: true
+  details: Adds a new Skill and enables it in the DDProcessing Agent profile.
+  evidence: [skills/custom/ddprocessing/terminology-normalization/SKILL.md]
+security_side_effect_impact:
+  changed: true
+  details: Adds confirmation-bound local artifact writes without new permissions or network access.
+  evidence: [tests/test_binding.py]
+artifact_projection_impact:
+  changed: true
+  details: Adds review JSON and normalized columns in a new immutable dataset snapshot.
+  evidence: [tests/test_binding.py]
+tests:
+  - id: terminology-tool-suite
+    status: passed
+    evidence: [20 tests passed]
+migration:
+  required: false
+  steps: []
+rollback:
+  possible: true
+  steps:
+    - Disable the Skill and continue from the prior immutable dataset version.
+owner: ddprocessing
+pending_approvals:
+  - Public Tool approval

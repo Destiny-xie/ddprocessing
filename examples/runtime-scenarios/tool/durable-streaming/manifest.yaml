@@ -1,0 +1,23 @@
+kind: durable_streaming
+tool_id: geo.raster.reproject_batch
+summary: durable_task + streaming：Tool 声明合同，Runtime 承担执行线协议。
+documents:
+- path: tool-spec.yaml
+  schema: tool-spec.schema.json
+- path: registry-record.yaml
+  schema: registry-record.schema.json
+- path: change-record.yaml
+  schema: tool-change-record.schema.json
+- path: start-request.example.yaml
+  schema: task-lifecycle.schema.json
+- path: status-response.example.yaml
+  schema: task-lifecycle.schema.json
+- path: artifact-record.example.yaml
+  schema: artifact-record.schema.json
+stream_events: stream.example.yaml
+evidence_scope: reference_contract_fixture
+required_runtime_assertions:
+- durable_recovery_avoids_duplicate_commit
+- stream_sequence_is_monotonic
+- artifact_lineage_is_preserved
+- cancel_transition_is_valid

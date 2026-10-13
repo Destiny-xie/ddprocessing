@@ -1,0 +1,63 @@
+schema_version: 1
+change_id: ""
+date: "YYYY-MM-DD"
+author: ""
+operator_ref: ""
+change_type: new | compatible_extend | new_major_version | new_operator | deprecate | remove | dependency | execution | private_refactor
+request:
+  requirement: ""
+  computation_target: ""
+  non_goals: []
+discovery:
+  semantic_queries: []
+  scope_filters: []
+  query_scope: []
+  major_candidates:
+    - operator_ref: ""
+      decision: reuse | exclude
+      reason: ""
+  decision: reuse | compose_in_tool | compatible_extend | new_major_version | new_operator | blocked
+  decision_reason: ""
+boundary:
+  operator_vs_tool: ""
+  public_value: ""
+  non_goals: []
+compatibility:
+  baseline_snapshot: ""
+  goal: unchanged | changed | unknown
+  input_output_schema: compatible | breaking | unknown
+  defaults_and_inference: compatible | breaking | unknown
+  result_semantics: compatible | breaking | unknown
+  numeric_behavior: compatible | breaking | unknown
+  aliasing: compatible | breaking | unknown
+  errors_determinism_applicability: compatible | breaking | unknown
+  state: compatible | breaking | not_applicable | unknown
+  dependencies_execution_resources: compatible | breaking | unknown
+  diff_artifact: ""
+impact:
+  direct_operator_dependencies: []
+  third_party_dependencies: []
+  used_by_tools: []
+  migration_required: false
+  migration_plan: null
+  state_migration: ""
+  rollback_plan: ""
+verification:
+  capabilities: []
+  risk_tier: standard | scientific_critical | platform_critical
+  tests_run: []
+  evidence: []
+  results: []
+  commands_and_reports: []
+approval:
+  owner: ""
+  required_approvers: []
+  received_approvals: []
+  pending: []
+open_risks:
+  p0: []
+  p1: []
+  p2: []
+final:
+  result: PASS | PASS_WITH_CONDITIONS | FAIL
+  decision: reuse | compose_in_tool | compatible_extend | new_major_version | new_operator | blocked

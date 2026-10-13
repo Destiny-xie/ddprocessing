@@ -1,0 +1,15 @@
+# GENERATED TEMPLATE — 实际文件必须由生成器从源码和 OperatorSpec 派生，不得人工维护。
+schema_version: 1
+operator_id: "domain.object.goal"
+version: "0.1.0"
+implementation:
+  source_files: []
+  source_hashes: []
+  imports: []
+  discovered_callables: []
+  declared_public_symbol: ""
+  public_symbol_found: false
+  adapter: null
+  import_path: null
+derived_capabilities: []
+operator_calls: []

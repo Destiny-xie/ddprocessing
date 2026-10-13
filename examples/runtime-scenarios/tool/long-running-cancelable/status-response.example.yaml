@@ -1,0 +1,8 @@
+operation: status_response
+execution_id: exec-scan-1
+state: running
+progress:
+  current: 40
+  total: 100
+  unit: percent
+  message: scanning

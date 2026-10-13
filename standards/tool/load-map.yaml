@@ -1,0 +1,200 @@
+version: 2.4-integrated-v1.2
+policy:
+- Load rules phase by phase; do not load all Tool modules at task start.
+- Resolve Rule IDs to canonical_file/canonical_section in rules.yaml.
+- Capability and change triggers are additive; missing trigger evidence blocks completion.
+- Do not copy canonical prose into playbooks or prompts.
+bootstrap:
+- AGENTS.md
+- src/tools/AGENTS.md
+- .agents/skills/tool-development/SKILL.md
+always_on_rules:
+- TOOL-GOV-001
+- TOOL-GOV-002
+- TOOL-GOV-003
+- TOOL-GOV-004
+task_types:
+  create:
+  - discovery
+  - boundary
+  - contract
+  - implementation
+  - verification
+  - governance
+  extend:
+  - discovery
+  - boundary
+  - contract
+  - implementation
+  - verification
+  - governance
+  refactor:
+  - discovery
+  - boundary
+  - implementation
+  - verification
+  - governance
+  review:
+  - discovery
+  - boundary
+  - contract
+  - verification
+  - governance
+phases:
+  discovery:
+    always_rules:
+    - TOOL-DIS-001
+    - TOOL-DIS-002
+    - TOOL-DIS-003
+    - TOOL-DIS-004
+  boundary:
+    always_rules:
+    - TOOL-GOV-006
+    - TOOL-ID-001
+    - TOOL-ID-002
+    - TOOL-BND-001
+    - TOOL-BND-002
+    - TOOL-BND-003
+    - TOOL-BND-004
+    - TOOL-BND-005
+    - TOOL-BND-006
+    - TOOL-BND-007
+    - TOOL-BND-008
+    - TOOL-BND-009
+    - TOOL-ARCH-001
+    - TOOL-ARCH-002
+    - TOOL-ARCH-003
+    - TOOL-ARCH-004
+    - TOOL-DEP-001
+    - TOOL-OP-001
+    - TOOL-OP-002
+  contract:
+    always_rules:
+    - TOOL-CTR-001
+    - TOOL-CTR-002
+    - TOOL-CTR-003
+    - TOOL-CTR-004
+    - TOOL-CTR-005
+    - TOOL-CTR-006
+    - TOOL-CTR-007
+    - TOOL-CAP-001
+    - TOOL-RUNTIME-001
+    - TOOL-ERR-001
+    - TOOL-ERR-002
+    - TOOL-ERR-003
+    - TOOL-FACT-001
+    - TOOL-FACT-002
+    - TOOL-MAN-001
+  implementation:
+    always_rules:
+    - TOOL-ARCH-001
+    - TOOL-ARCH-002
+    - TOOL-ARCH-003
+    - TOOL-ARCH-004
+    - TOOL-OP-001
+    - TOOL-OP-002
+  verification:
+    always_rules:
+    - TOOL-TST-001
+    - TOOL-TST-002
+    - TOOL-TST-003
+    - TOOL-TST-004
+    - TOOL-TST-005
+    - TOOL-CI-001
+    - TOOL-CI-002
+    - TOOL-CI-003
+  governance:
+    always_rules:
+    - TOOL-GOV-001
+    - TOOL-GOV-002
+    - TOOL-GOV-003
+    - TOOL-GOV-004
+    - TOOL-GOV-005
+    - TOOL-GOV-006
+    - TOOL-VER-001
+    - TOOL-VER-002
+    - TOOL-VER-003
+    - TOOL-VER-004
+    - TOOL-LFC-001
+    - TOOL-LFC-002
+    - TOOL-CHG-001
+    - TOOL-CHG-002
+    - TOOL-META-001
+    - TOOL-META-002
+conditional_rules:
+  external_io_or_security:
+  - TOOL-RUN-001
+  - TOOL-RUN-002
+  - TOOL-RUN-003
+  - TOOL-SEC-001
+  - TOOL-SEC-002
+  - TOOL-SEC-003
+  - TOOL-TST-005
+  mutating_or_confirmation_or_retry:
+  - TOOL-CONFIRM-001
+  - TOOL-SIDE-001
+  - TOOL-SIDE-002
+  - TOOL-SIDE-003
+  - TOOL-SIDE-004
+  - TOOL-RETRY-001
+  - TOOL-RETRY-002
+  - TOOL-TST-005
+  state_or_artifact_or_observability:
+  - TOOL-STATE-001
+  - TOOL-STATE-002
+  - TOOL-STATE-003
+  - TOOL-ART-001
+  - TOOL-ART-002
+  - TOOL-ART-003
+  - TOOL-OBS-001
+  - TOOL-PROJ-001
+  - TOOL-TST-005
+  scientific_domain:
+  - TOOL-TST-004
+  - TOOL-TST-005
+  public_contract_change:
+  - TOOL-VER-001
+  - TOOL-VER-002
+  - TOOL-VER-003
+  - TOOL-VER-004
+  - TOOL-CHG-001
+  - TOOL-CHG-002
+  lifecycle_change:
+  - TOOL-LFC-001
+  - TOOL-LFC-002
+capability_to_rule_groups:
+  external_io:
+  - RUN
+  - SEC
+  mutating:
+  - SIDE
+  - CONFIRM
+  - RETRY
+  artifact_producing:
+  - ART
+  - OBS
+  quality_gated:
+  - STATE
+  - CTR
+  explicit_state_handle:
+  - STATE
+  retryable:
+  - RETRY
+  security_sensitive:
+  - SEC
+  - CONFIRM
+  untrusted_external_content:
+  - SEC
+  streaming:
+  - RUN
+  scientific_domain:
+  - TST
+  execution_mode.long_running:
+  - RUN
+  - STATE
+  - OBS
+  execution_mode.durable_task:
+  - RUN
+  - STATE
+  - OBS
+unresolved_trigger_behavior: blocked

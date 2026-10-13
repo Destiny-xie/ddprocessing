@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "change_id",
+    "operator_ref",
+    "change_type",
+    "request",
+    "discovery",
+    "final"
+  ],
+  "properties": {
+    "schema_version": {},
+    "change_id": {
+      "type": "string"
+    },
+    "operator_ref": {
+      "type": "string"
+    },
+    "change_type": {
+      "type": "string"
+    },
+    "request": {
+      "type": "object"
+    },
+    "discovery": {
+      "type": "object"
+    },
+    "final": {
+      "type": "object",
+      "required": [
+        "result",
+        "decision"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

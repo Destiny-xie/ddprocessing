@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skill-registry-record.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "skill_id",
+    "version",
+    "entrypoint_name",
+    "visibility",
+    "scope",
+    "domain",
+    "lifecycle",
+    "risk_tier",
+    "owner",
+    "approval",
+    "replaced_by"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "skill_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "entrypoint_name": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "visibility": {
+      "enum": [
+        "private",
+        "public"
+      ]
+    },
+    "scope": {
+      "type": "string"
+    },
+    "domain": {
+      "type": "string"
+    },
+    "lifecycle": {
+      "enum": [
+        "experimental",
+        "stable",
+        "deprecated",
+        "removed"
+      ]
+    },
+    "risk_tier": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "approval": {
+      "type": "object",
+      "required": [
+        "status",
+        "approved_by",
+        "approved_at"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ]
+        },
+        "approved_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approved_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "replaced_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

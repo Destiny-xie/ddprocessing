@@ -1,0 +1,48 @@
+schema_version: 1
+enforcement_types:
+  schema_validation:
+    responsibility: validate structured contracts and standard-package schemas
+    blocking: true
+  repository_static_check:
+    responsibility: inspect source, imports, dependency graph, generated facts and forbidden patterns
+    blocking: true
+  repository_dynamic_test:
+    responsibility: execute deterministic contract, regression and behavior tests
+    blocking: true
+  runtime_integration_test:
+    responsibility: validate permissions, side effects, retries, confirmations, external I/O and runtime behavior
+    blocking: true
+  scientific_validation:
+    responsibility: validate scientific or numerical semantics against independent traceable evidence
+    blocking: true
+  coding_agent_decision:
+    responsibility: perform bounded semantic classification and produce a recorded candidate decision
+    blocking: false
+  human_review:
+    responsibility: review semantics, architecture tradeoffs, evidence quality and unresolved ambiguity
+    blocking: false
+  human_approval:
+    responsibility: approve publicization, exceptions, lifecycle, compatibility overrides and risk expansion
+    blocking: true
+result_model:
+  PASS: all blocking automated checks passed and no unresolved review condition remains
+  PASS_WITH_CONDITIONS: all blocking automated checks passed, but explicit human review or approval conditions remain
+  FAIL: at least one MUST/MUST_NOT automated assertion failed
+  BLOCKED: required fact, checker, baseline or approval prerequisite is unavailable
+aggregation:
+  severity_order:
+  - PASS
+  - PASS_WITH_CONDITIONS
+  - BLOCKED
+  - FAIL
+  rule: overall result is the most severe child result; conditions must never collapse to PASS
+gate_policies:
+  automated:
+    accepted_results:
+    - PASS
+    - PASS_WITH_CONDITIONS
+    meaning: blocking automated assertions passed; exact conditions remain visible and must be handed off
+  complete:
+    accepted_results:
+    - PASS
+    meaning: all automated checks, human reviews, approvals, and prerequisites are resolved

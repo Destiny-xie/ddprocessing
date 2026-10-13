@@ -1,0 +1,173 @@
+manifest_version: '2.0'
+generated_at: '2026-08-26T00:00:00+08:00'
+feature:
+  name: delivery
+  mode: refactor_existing
+  goal: 检查成果就绪状态、预览成果包、生成 ZIP 交付包
+  user: 地质数据处理员通过 Agent 对话触发
+  trigger: 用户要求"导出""打包""下载"时
+  raw_inputs: [数据集 + 各阶段报告]
+  final_outputs: [ZIP 成果包]
+  success_criteria: [就绪检查可正确反映各成果项状态, 预览可展示文件列表和预估大小, 打包可生成包含采样表/质控/矿化/修复日志的 ZIP]
+  main_flow: [检查就绪状态, 补齐缺失项, 预览成果包, 确认后打包]
+  exception_scenarios: [confirmation_id 缺失, 必填项未就绪]
+  human_decisions: [打包确认]
+  related_features:
+  - {质量检查与修复(上游: 提供质控报告)}
+  - {矿化评价(上游: 提供矿化清单)}
+  uncertainties: []
+business_process:
+  name: 成果打包与交付
+  source: [代码扫描 backend/app/ddprocessing/tools/delivery.py]
+  steps:
+  - id: BP01
+    name: 检查就绪状态
+    actor: 系统
+    input: [dataset_id]
+    output: [就绪检查结果]
+    business_question: 检查各成果项是否已完成
+    nature: 确定性计算
+    depends_on: []
+  - id: BP02
+    name: 预览成果包
+    actor: 系统
+    input: [dataset_id]
+    output: [文件列表, 预估大小, confirmation_id]
+    business_question: 展示将要打包的文件
+    nature: 文件 IO
+    depends_on: [BP01]
+  - id: BP03
+    name: 用户确认
+    actor: 用户
+    input: [预览结果]
+    output: [确认决策]
+    business_question: 用户确认是否打包
+    nature: 专家判断
+    depends_on: [BP02]
+  - id: BP04
+    name: 打包
+    actor: 系统
+    input: [confirmation_id]
+    output: [ZIP 成果包]
+    business_question: 生成最终交付包
+    nature: 文件 IO
+    depends_on: [BP03]
+capabilities:
+- id: CAP01
+  name: 就绪检查
+  objective: 检查各成果项是否已完成
+  inputs: [dataset_id]
+  outputs: [就绪状态列表]
+  from_steps: [BP01]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 通用交付检查
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP02
+  name: 成果打包
+  objective: 生成 ZIP 交付包
+  inputs: [dataset_id, confirmation_id]
+  outputs: [ZIP 成果包]
+  from_steps: [BP04]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 通用导出
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+architecture_allocation:
+- capability: CAP01
+  decision: tool
+  rationale: 含文件 IO，属于 Tool 层
+  elements:
+  - {layer: tool, name: validate_delivery_readiness}
+  hitl: []
+- capability: CAP02
+  decision: tool
+  rationale: 含文件 IO，属于 Tool 层
+  elements:
+  - {layer: tool, name: preview_delivery_package}
+  - {layer: tool, name: build_delivery_package}
+  hitl: []
+refactor:
+  source: backend/app/ddprocessing/
+  as_is:
+  - {element: tools/delivery.py, type: file, responsibility: 3 个交付工具}
+  - {element: skills/custom/ddprocessing/delivery/SKILL.md, type: file, responsibility: 交付工作流}
+  diagnosis: [代码结构正确，无需重构, 无算子层（纯 IO 操作）]
+  mapping:
+  - {as_is: tools/delivery.py 的 3 个工具, layer: tool, action: KEEP, to: 保留不动}
+  - {as_is: skills/custom/ddprocessing/delivery/SKILL.md, layer: skill, action: KEEP, to: 保留不动}
+  behavior_preservation: 行为不变
+  tests_disposition: []
+tools:
+- name: validate_delivery_readiness
+  purpose: 检查质控报告、矿化清单、修复日志等成果项是否就绪
+  action: KEEP
+  inputs:
+  - {name: dataset_id, type: str, source: state.active_dataset_id, derived: true}
+  parameters: []
+  outputs:
+  - {name: result, type: dict, description: 就绪状态列表}
+  io: 检查报告文件存在性
+  state: 无
+  called_by: [delivery]
+  decision: 已有 Tool，保持不动
+- name: preview_delivery_package
+  purpose: 预览成果包文件列表和预估大小
+  action: KEEP
+  inputs:
+  - {name: dataset_id, type: str, source: state.active_dataset_id, derived: true}
+  parameters: []
+  outputs:
+  - {name: result, type: dict, description: 含 confirmation_id}
+  io: 读 CSV + 检查文件
+  state: 无
+  called_by: [delivery]
+  decision: 已有 Tool，保持不动
+- name: build_delivery_package
+  purpose: 确认后生成 ZIP 成果包
+  action: KEEP
+  inputs:
+  - {name: dataset_id, type: str, source: state.active_dataset_id, derived: true}
+  - {name: confirmation_id, type: str}
+  parameters: []
+  outputs:
+  - {name: result, type: dict, description: 含 ZIP 路径}
+  io: 读 CSV + 读报告 + 写 ZIP
+  state: 无
+  called_by: [delivery]
+  decision: 已有 Tool，保持不动
+skills:
+- name: delivery
+  purpose: 检查成果就绪状态，预览并生成 ZIP 交付包
+  action: KEEP
+  trigger: 用户要求导出、打包、下载时
+  preconditions: [数据集已注册]
+  inputs: [active_dataset_id(从 state 读取)]
+  tools:
+  - {name: validate_delivery_readiness, action: KEEP}
+  - {name: preview_delivery_package, action: KEEP}
+  - {name: build_delivery_package, action: KEEP}
+  workflow: "数据集就绪\n  ↓\nvalidate_delivery_readiness  ← 检查就绪状态\n  ↓\n补齐缺失项(如有)\n  ↓\npreview_delivery_package  ← 预览文件列表\n  ↓\n<- HITL: 用户确认打包\n  ↓\nbuild_delivery_package(confirmation_id=...)  ← 生成 ZIP\n  ↓\n展示结果(下载路径)\n"
+  branches: []
+  parameter_strategy: {}
+  hitl:
+  - {condition: preview 后, ask: 展示文件列表和预估大小，用户确认是否打包, default: 等待用户确认}
+  retry: {}
+  validation: [必填项全部就绪, confirmation_id 非空]
+  outputs: [ZIP 成果包]
+  references: []
+  decision: 已有 SKILL.md，保持不动
+parameter_flow: []
+decisions:
+- {id: ADR01, question: 成果交付是否需要重构？, decision: 否，全部 KEEP, reason: 代码结构已符合规范，纯 IO 操作无算子层, confirmed_by: HITL#1-R01}
+development_tasks:
+- id: DL01
+  layer: registry
+  task: 确认 config.yaml 中交付工具已注册
+  depends_on: []
+  status: todo
+operators: []

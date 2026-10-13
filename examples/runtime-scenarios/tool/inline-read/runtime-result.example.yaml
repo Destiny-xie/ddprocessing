@@ -1,0 +1,12 @@
+execution_state: completed
+completion_state: complete
+quality_state: not_applicable
+result:
+  dataset_id: "ds-4821"
+  bbox: [-122.52, 37.70, -122.35, 37.83]
+  time_range: ["2025-01-01T00:00:00Z", "2025-12-31T23:59:59Z"]
+  record_count: 184203
+error: null
+diagnostics: []
+execution_ref: "exec-2026-06-01-0001"
+artifact_refs: []

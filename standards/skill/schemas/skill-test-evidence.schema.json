@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skill-test-evidence.schema.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "skill_id",
+    "skill_version",
+    "result",
+    "tests",
+    "callers",
+    "open_gaps"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "skill_id": {
+      "type": "string"
+    },
+    "skill_version": {
+      "type": "string"
+    },
+    "result": {
+      "enum": [
+        "pending",
+        "pass",
+        "fail"
+      ]
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "passed",
+              "failed",
+              "blocked"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "callers": {
+      "type": "array"
+    },
+    "open_gaps": {
+      "type": "array"
+    }
+  }
+}

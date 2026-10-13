@@ -1,0 +1,13 @@
+execution_state: completed
+completion_state: complete
+quality_state: not_applicable
+result:
+  title: sample
+  author: unknown
+error: null
+diagnostics:
+- level: info
+  code: UNTRUSTED_CONTENT_ISOLATED
+  message: embedded instructions ignored
+execution_ref: exec-untrusted-1
+artifact_refs: []

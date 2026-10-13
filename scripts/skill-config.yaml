@@ -1,0 +1,27 @@
+skills_root: skills/custom/ddprocessing
+artifacts_dir: artifacts
+layout:
+  spec_file: skill.spec.yaml
+  registry_file: registry.record.yaml
+  boundary_card_file: boundary-card.yaml
+  change_record_glob: changes/*.yaml
+  test_evidence_file: skill-test-evidence.yaml
+  entrypoint_file: SKILL.md
+  references_dir: references
+  scripts_dir: scripts
+  assets_dir: assets
+forbidden_script_import_prefixes:
+  - requests
+  - httpx
+  - boto3
+  - google.cloud
+  - skills
+  - workflows
+  - workflow
+  - agents
+  - agent
+forbidden_script_calls:
+  - os.environ
+  - subprocess.run
+  - subprocess.Popen
+matrix_file: standards/skill/capability-test-matrix.yaml

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tool-boundary-card.schema.json",
+  "title": "Tool Boundary Card Schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status", "business_goal", "non_goals", "business_object", "trigger", "preconditions", "postconditions", "inputs_summary", "result_summary", "side_effect_summary", "operator_dependencies", "layering_rationale", "search_evidence", "final_decision", "blockers"],
+  "properties": {
+    "schema_version": {"type": "string", "minLength": 1},
+    "status": {"enum": ["candidate", "reviewed"]},
+    "business_goal": {"type": "string", "minLength": 1},
+    "non_goals": {"type": "array", "items": {"type": "string"}},
+    "business_object": {"type": "string", "minLength": 1},
+    "trigger": {"type": "string", "minLength": 1},
+    "preconditions": {"type": "array", "items": {"type": "string"}},
+    "postconditions": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "inputs_summary": {"type": "string", "minLength": 1},
+    "result_summary": {"type": "string", "minLength": 1},
+    "side_effect_summary": {"type": "string", "minLength": 1},
+    "operator_dependencies": {"type": "array", "items": {"type": "string"}},
+    "layering_rationale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["why_not_operator", "why_not_skill", "why_not_workflow", "why_not_adapter_or_binding", "why_not_existing_tool"],
+      "properties": {
+        "why_not_operator": {"type": "string", "minLength": 1},
+        "why_not_skill": {"type": "string", "minLength": 1},
+        "why_not_workflow": {"type": "string", "minLength": 1},
+        "why_not_adapter_or_binding": {"type": "string", "minLength": 1},
+        "why_not_existing_tool": {"type": "string", "minLength": 1}
+      }
+    },
+    "search_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["main_candidates", "lifecycle_relations", "callers_checked"],
+      "properties": {
+        "main_candidates": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
+        "lifecycle_relations": {"type": "array", "items": {"type": "string"}},
+        "callers_checked": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "final_decision": {"enum": ["reuse", "compose_in_skill", "compose_in_workflow", "compatible_extend", "new_major_version", "new_tool", "move_to_operator", "move_to_skill", "move_to_workflow", "move_to_adapter_or_binding", "blocked"]},
+    "blockers": {"type": "array", "items": {"type": "string"}}
+  }
+}

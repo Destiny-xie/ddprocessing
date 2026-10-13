@@ -1,0 +1,431 @@
+manifest_version: "2.0"
+generated_at: "2026-08-26T00:00:00+08:00"
+
+feature:
+  name: mineralization
+  mode: refactor_existing
+  goal: 对数据集执行矿化段识别——品位筛选、累计夹石合并、多证据评分、质控惩罚扣分
+  user: 地质数据处理员通过 Agent 对话触发
+  trigger: 用户完成特征提取或品位对比后说"识别矿化段"、"跑矿化评价"时
+  raw_inputs: [特征提取后数据集]
+  final_outputs: [矿化段评分结果, 置信等级, 评分解释]
+  success_criteria:
+    - 三步工作流可正常执行(合并->评分->惩罚)
+    - 输出矿化段列表含分项得分和扣分原因
+    - 严禁输出确定性矿体结论
+  main_flow:
+    - 加载数据集
+    - 品位筛选标注候选段
+    - 累计夹石合并为矿化段
+    - 多证据线性加权评分
+    - 质控惩罚扣分
+    - 展示结果
+  exception_scenarios:
+    - 数据集不存在
+    - 缺少 au_grade_numeric 列
+  human_decisions: []
+  related_features:
+    - 特征提取(上游: 提供评分用关键词列)
+    - 品位对比(上游: 提供富集比参考)
+    - 成果交付(下游: 使用矿化结果)
+  uncertainties: []
+
+business_process:
+  name: 矿化段识别与评分
+  source:
+    - 代码扫描 backend/app/ddprocessing/operators/mineral_rules.py
+    - 代码扫描 backend/app/ddprocessing/tools/mineralization.py
+  steps:
+    - id: BP01
+      name: 加载数据集
+      actor: 系统
+      input: [dataset_id]
+      output: [DataFrame]
+      business_question: 从已注册数据集中读取数据
+      nature: 确定性计算
+      depends_on: []
+    - id: BP02
+      name: 品位筛选
+      actor: 系统
+      input: [DataFrame, 阈值]
+      output: [带候选标记的 DataFrame]
+      business_question: 标记 Au 品位达标的候选段
+      nature: 确定性计算
+      depends_on: [BP01]
+    - id: BP03
+      name: 累计夹石合并
+      actor: 系统
+      input: [候选段 DataFrame]
+      output: [矿化段列表]
+      business_question: 合并相邻候选段，夹石可穿越
+      nature: 确定性计算
+      depends_on: [BP02]
+    - id: BP04
+      name: 多证据评分
+      actor: 系统
+      input: [矿化段列表, DataFrame]
+      output: [评分后矿化段]
+      business_question: 综合品位/岩性/蚀变等多维度评分
+      nature: 确定性计算
+      depends_on: [BP03]
+    - id: BP05
+      name: 质控惩罚
+      actor: 系统
+      input: [评分后矿化段, QC 结果]
+      output: [扣分后矿化段]
+      business_question: 根据未处理质控问题扣分
+      nature: 确定性计算
+      depends_on: [BP04]
+
+capabilities:
+  - id: CAP01
+    name: 品位筛选
+    objective: 基于 Au 品位阈值标注候选矿化段
+    inputs: [DataFrame, au_threshold]
+    outputs: [带 is_candidate 列的 DataFrame]
+    from_steps: [BP02]
+    deterministic: full
+    expert_judgement: [阈值]
+    stateful: false
+    reusable_scope: 所有矿化分析场景
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+  - id: CAP02
+    name: 累计夹石合并
+    objective: 将相邻候选段合并为矿化段，累计夹石可穿越
+    inputs: [DataFrame, waste_thickness_m]
+    outputs: [矿化段 list]
+    from_steps: [BP03]
+    deterministic: full
+    expert_judgement: [夹石容忍厚度]
+    stateful: false
+    reusable_scope: 所有矿化分析场景
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+  - id: CAP03
+    name: 关键词证据评分
+    objective: 检查矿化段范围内岩性/蚀变/描述关键词命中情况
+    inputs: [矿化段, DataFrame, 关键词列表]
+    outputs: [得分, 命中关键词列表]
+    from_steps: [BP04]
+    deterministic: full
+    expert_judgement: [关键词列表]
+    stateful: false
+    reusable_scope: 所有矿化评分场景
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+  - id: CAP04
+    name: 线性加权评分
+    objective: 多证据线性加权综合评分
+    inputs: [evidence dict, weights dict]
+    outputs: [0~1 评分]
+    from_steps: [BP04]
+    deterministic: full
+    expert_judgement: [权重配置]
+    stateful: false
+    reusable_scope: 通用评分
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+  - id: CAP05
+    name: 质控惩罚扣分
+    objective: 根据矿化段关联的未处理质控问题扣分或强制复核
+    inputs: [评分, quality_issues, interval, penalty_config]
+    outputs: [adjusted_score, penalty_reasons]
+    from_steps: [BP05]
+    deterministic: full
+    expert_judgement: [惩罚配置]
+    stateful: false
+    reusable_scope: 所有扣分场景
+    evidence: {status: known, source: code scan}
+    uncertainties: []
+
+architecture_allocation:
+  - capability: CAP01
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: identify_by_grade}
+    hitl: []
+  - capability: CAP02
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: merge_continuous_intervals}
+    hitl: []
+  - capability: CAP03
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: apply_lithology_weight}
+      - {layer: operator, name: apply_alteration_weight}
+      - {layer: operator, name: apply_description_weight}
+    hitl: []
+  - capability: CAP04
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: linear_weighted_sum}
+      - {layer: operator, name: calc_grade_thickness}
+      - {layer: operator, name: classify_interval_type}
+    hitl: []
+  - capability: CAP05
+    decision: operator
+    rationale: 单一职责纯计算
+    elements:
+      - {layer: operator, name: deduct_score_by_penalty}
+    hitl: []
+  - capability: CAP01
+    decision: tool
+    rationale: 合并含 IO，属完整任务
+    elements:
+      - {layer: tool, name: merge_adjacent_intervals_tool}
+    hitl: []
+  - capability: CAP04
+    decision: tool
+    rationale: 评分含 IO 和多算子编排，属完整任务
+    elements:
+      - {layer: tool, name: score_mineralization_confidence_tool}
+    hitl: []
+  - capability: CAP05
+    decision: tool
+    rationale: 惩罚含 IO 和 QC 结果加载，属完整任务
+    elements:
+      - {layer: tool, name: apply_quality_penalty_tool}
+    hitl: []
+
+refactor:
+  source: backend/app/ddprocessing/
+  as_is:
+    - {element: operators/mineral_rules.py, type: file, responsibility: 11 个矿化识别算子}
+    - {element: tools/mineralization.py, type: file, responsibility: 3 个矿化工具}
+    - {element: skills/custom/ddprocessing/mineralization/SKILL.md, type: file, responsibility: 矿化评分工作流}
+  diagnosis:
+    - 代码结构已符合规范，无需重构
+    - 需要新建 Manifest 登记
+  mapping:
+    - {as_is: operators/mineral_rules.py 的所有算子, layer: operator, action: KEEP, to: 保留不动}
+    - {as_is: tools/mineralization.py 的 3 个工具, layer: tool, action: KEEP, to: 保留不动}
+    - {as_is: skills/custom/ddprocessing/mineralization/SKILL.md, layer: skill, action: KEEP, to: 保留不动}
+  behavior_preservation: 行为不变
+  tests_disposition: []
+
+operators:
+  - name: identify_by_grade
+    category: Signal
+    capability: 基于 Au 品位阈值标注候选矿化段
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: df, type: DataFrame}, {name: au_threshold, type: float, default: 0.5}]
+    output: [{name: df, type: DataFrame, description: 带 is_candidate 列}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [merge_adjacent_intervals_tool, score_mineralization_confidence_tool]
+    decision: 已有 Operator，保持不动
+  - name: merge_continuous_intervals
+    category: Transform
+    capability: 累计夹石合并相邻候选段为矿化段
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: df, type: DataFrame}, {name: waste_thickness_m, type: float, default: 2.0}]
+    output: [{name: intervals, type: list, description: 矿化段列表}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [merge_adjacent_intervals_tool, score_mineralization_confidence_tool]
+    decision: 已有 Operator，保持不动
+  - name: apply_lithology_weight
+    category: Signal
+    capability: 检查矿化段岩性关键词命中
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: intervals, type: list}, {name: df, type: DataFrame}, {name: keywords, type: list, optional: true}]
+    output: [{name: intervals, type: list, description: 带 lithology_score 的矿化段}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [score_mineralization_confidence_tool]
+    decision: 已有 Operator，保持不动
+  - name: apply_alteration_weight
+    category: Signal
+    capability: 检查矿化段蚀变关键词命中
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: intervals, type: list}, {name: df, type: DataFrame}, {name: keywords, type: list, optional: true}]
+    output: [{name: intervals, type: list, description: 带 alteration_score 的矿化段}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [score_mineralization_confidence_tool]
+    decision: 已有 Operator，保持不动
+  - name: apply_description_weight
+    category: Signal
+    capability: 检查矿化段描述文本关键词命中
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: intervals, type: list}, {name: df, type: DataFrame}, {name: keywords, type: list, optional: true}]
+    output: [{name: intervals, type: list, description: 带 description_score 的矿化段}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [score_mineralization_confidence_tool]
+    decision: 已有 Operator，保持不动
+  - name: calc_grade_thickness
+    category: Math
+    capability: 计算矿化段品位厚度指标
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: interval, type: dict}, {name: df, type: DataFrame}]
+    output: [{name: interval, type: dict, description: 含 thickness/avg_au/max_au/grade_thickness}]
+    parameters: []
+    dependencies: [pandas]
+    side_effects: none
+    deterministic: true
+    called_by: [score_mineralization_confidence_tool]
+    decision: 已有 Operator，保持不动
+  - name: classify_interval_type
+    category: Signal
+    capability: 根据置信等级和品位强度判定矿化段类型
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: interval, type: dict}, {name: au_threshold, type: float}]
+    output: [{name: interval_type, type: IntervalType}]
+    parameters: []
+    dependencies: []
+    side_effects: none
+    deterministic: true
+    called_by: [score_mineralization_confidence_tool]
+    decision: 已有 Operator，保持不动
+  - name: linear_weighted_sum
+    category: Math
+    capability: 多证据线性加权评分
+    action: REUSE
+    scope: generic
+    layer_reason: 单一职责纯计算，通用评分
+    input: [{name: evidence, type: dict}, {name: weights, type: dict}]
+    output: [{name: score, type: float, description: 0~1 加权总分}]
+    parameters: []
+    dependencies: []
+    side_effects: none
+    deterministic: true
+    called_by: [score_mineralization_confidence_tool]
+    decision: 已有 Operator，保持不动
+  - name: deduct_score_by_penalty
+    category: Math
+    capability: 根据矿化段关联的未处理质控问题扣分
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: score, type: float}, {name: quality_issues, type: list}, {name: interval, type: dict}, {name: penalty_config, type: dict}]
+    output: [{name: adjusted_score, type: float}, {name: penalty_reasons, type: list}]
+    parameters: []
+    dependencies: []
+    side_effects: none
+    deterministic: true
+    called_by: [apply_quality_penalty_tool]
+    decision: 已有 Operator，保持不动
+  - name: build_score_explanation
+    category: Text
+    capability: 构建评分解释，输出每个分项得分和最终等级
+    action: REUSE
+    scope: domain
+    layer_reason: 单一职责纯计算
+    input: [{name: interval, type: dict}]
+    output: [{name: explanation, type: dict, description: 含分项得分和扣分原因}]
+    parameters: []
+    dependencies: []
+    side_effects: none
+    deterministic: true
+    called_by: [score_mineralization_confidence_tool]
+    decision: 已有 Operator，保持不动
+
+tools:
+  - name: merge_adjacent_intervals_tool
+    purpose: 累计夹石穿越合并矿化段
+    action: KEEP
+    inputs: [{name: dataset_id, type: str, source: state.active_dataset_id, derived: true}]
+    parameters: []
+    outputs: [{name: result, type: dict, description: 矿化段列表}]
+    io: 读 CSV
+    state: 无
+    called_by: [mineralization]
+    decision: 已有 Tool，保持不动
+  - name: score_mineralization_confidence_tool
+    purpose: 多证据线性加权评分
+    action: KEEP
+    inputs: [{name: dataset_id, type: str, source: state.active_dataset_id, derived: true}]
+    parameters: []
+    outputs: [{name: result, type: dict, description: 评分结果}]
+    io: 读 CSV + 读规则 YAML
+    state: 无
+    called_by: [mineralization]
+    decision: 已有 Tool，保持不动
+  - name: apply_quality_penalty_tool
+    purpose: 对已评分矿化段施加质控惩罚扣分
+    action: KEEP
+    inputs: [{name: interval_refs, type: list}, {name: dataset_id, type: str, source: state.active_dataset_id, derived: true}]
+    parameters: []
+    outputs: [{name: result, type: dict, description: 扣分后矿化段}]
+    io: 读 CSV + 写结果 JSON
+    state: 无
+    called_by: [mineralization]
+    decision: 已有 Tool，保持不动
+
+skills:
+  - name: mineralization
+    purpose: 对数据集执行矿化段识别与评分
+    action: KEEP
+    trigger: 用户完成特征提取后说"识别矿化段"、"跑矿化评价"时
+    preconditions:
+      - 数据集已注册且 active_dataset_id 在 state 中可用
+    inputs: [active_dataset_id(从 state 读取)]
+    tools:
+      - {name: merge_adjacent_intervals_tool, action: KEEP}
+      - {name: score_mineralization_confidence_tool, action: KEEP}
+      - {name: apply_quality_penalty_tool, action: KEEP}
+    workflow: |
+      数据集就绪
+        ↓
+      merge_adjacent_intervals_tool  ← 品位筛选 + 累计夹石合并
+        ↓
+      score_mineralization_confidence_tool  ← 多证据线性评分
+        ↓
+      apply_quality_penalty_tool  ← 质控惩罚扣分
+        ↓
+      展示结果(含分项得分和扣分原因)
+    branches: []
+    parameter_strategy: {}
+    hitl: []
+    retry: {}
+    validation: [严禁输出"确定矿体""资源储量"等确定性结论]
+    outputs: [矿化段评分结果, 置信等级, 评分解释]
+    references: [config/rules/mineralization_v2.yaml]
+    decision: 已有 SKILL.md，保持不动
+
+parameter_flow: []
+
+decisions:
+  - id: ADR01
+    question: 矿化评价是否需要重构？
+    decision: "否，全部 KEEP"
+    reason: "代码结构已符合规范，Operator/Tool/Skill 划分正确"
+    confirmed_by: HITL#1-R01
+
+development_tasks:
+  - id: M01
+    layer: registry
+    task: 确认 config.yaml 中矿化工具已注册
+    depends_on: []
+    status: todo

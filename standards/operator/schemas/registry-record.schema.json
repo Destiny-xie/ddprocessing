@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "registry-record.schema.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operator_id",
+    "governance",
+    "owner",
+    "approval",
+    "deprecation"
+  ],
+  "properties": {
+    "schema_version": {},
+    "operator_id": {
+      "type": "string"
+    },
+    "governance": {
+      "type": "object",
+      "required": [
+        "visibility",
+        "scope",
+        "lifecycle",
+        "risk_tier"
+      ]
+    },
+    "owner": {
+      "type": "object"
+    },
+    "approval": {
+      "type": "object"
+    },
+    "deprecation": {
+      "type": "object"
+    },
+    "notes": {
+      "type": "array"
+    }
+  },
+  "additionalProperties": false
+}

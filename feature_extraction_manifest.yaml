@@ -1,0 +1,817 @@
+manifest_version: '2.0'
+generated_at: '2026-08-25T00:00:00+08:00'
+feature:
+  name: feature_extraction
+  mode: refactor_existing
+  goal: 从清洗后数据集中提取地质特征信息，包括词典映射统一术语、岩性/蚀变评分、成矿有利度、特征强度分析和围岩分析
+  user: 地质数据处理员通过 Agent 对话触发
+  trigger: 用户完成 QC 后说"看特征"、"跑特征提取"、"分析岩性"时
+  raw_inputs: [清洗后数据集]
+  final_outputs: [特征评分结果, 词典映射后新版本]
+  success_criteria: [岩性/蚀变评分可正常执行，输出命中率和命中行数, 成矿有利度评分可正常执行，输出 Top N 排名, 多阈值特征强度分析可正常执行，输出各阈值下岩性和关键词分布, 围岩分析可正常执行，输出矿化段上下盘岩性统计, 未登记词扫描可正常执行，输出未在词典中登记的词, 词典映射替换可正常执行，生成新版本 CSV, 指标关键词提取可正常执行，输出各指标命中统计]
+  main_flow: [加载数据集, 词典管理(用户可自定义词典内容), 词典映射替换(必选，统一术语), 特征评分(岩性/蚀变/成矿有利度/特征强度/围岩分析), 展示结果]
+  exception_scenarios: [数据集不存在, '缺少文本描述列(lithology_description, detail_description)', 词典文件不存在, 目标列不存在导致评分跳过]
+  human_decisions: [词典内容管理(增删改映射条目), 评分参数选择(阈值、权重、Top N)]
+  related_features:
+  - {质量检查与修复(上游: 提供清洗后数据集)}
+  - {矿化评价(下游: 使用特征评分结果)}
+  uncertainties: []
+business_process:
+  name: 钻孔地质特征提取
+  source: [代码扫描 backend/app/ddprocessing/operators/feature_scoring.py, 代码扫描 backend/app/ddprocessing/operators/text_features.py, 代码扫描 backend/app/ddprocessing/tools/feature_extract.py, 代码扫描 backend/app/ddprocessing/tools/feature_lexicon.py]
+  steps:
+  - id: BP01
+    name: 加载数据集
+    actor: 系统
+    input: [dataset_id]
+    output: [DataFrame]
+    business_question: 从已注册数据集中读取数据
+    nature: 确定性计算
+    depends_on: []
+  - id: BP02
+    name: 数据预处理
+    actor: 系统
+    input: [原始 DataFrame]
+    output: [预处理后数据]
+    business_question: 标准化深度、规范化品位
+    nature: 确定性计算
+    depends_on: [BP01]
+  - id: BP03
+    name: 词典管理
+    actor: 用户
+    input: [现有词典内容]
+    output: [自定义后的词典]
+    business_question: 用户查看并自定义词典映射条目
+    nature: 专家判断
+    depends_on: []
+  - id: BP04
+    name: 词典映射替换
+    actor: 系统
+    input: [DataFrame, 词典]
+    output: [替换后新版本 DataFrame]
+    business_question: 用词典统一地质术语表述
+    nature: 文件 IO + 计算
+    depends_on: [BP02, BP03]
+  - id: BP05
+    name: 岩性评分
+    actor: 系统
+    input: [规范化后 DataFrame]
+    output: [岩性评分结果]
+    business_question: 统计有利岩性关键词命中率
+    nature: 确定性计算
+    depends_on: [BP04]
+  - id: BP06
+    name: 蚀变评分
+    actor: 系统
+    input: [规范化后 DataFrame]
+    output: [蚀变评分结果]
+    business_question: 统计有利蚀变关键词命中率
+    nature: 确定性计算
+    depends_on: [BP04]
+  - id: BP07
+    name: 综合成矿有利度
+    actor: 系统
+    input: [规范化后 DataFrame]
+    output: [评分 + Top N 排名]
+    business_question: 加权综合评分，找出最有利段
+    nature: 确定性计算
+    depends_on: [BP04]
+  - id: BP08
+    name: 多阈值特征强度
+    actor: 系统
+    input: [规范化后 DataFrame]
+    output: [各阈值下岩性/关键词分布]
+    business_question: 了解不同品位阈值下的特征
+    nature: 确定性计算
+    depends_on: [BP04]
+  - id: BP09
+    name: 围岩岩性分布
+    actor: 系统
+    input: [规范化后 DataFrame]
+    output: [上下盘岩性统计]
+    business_question: 分析矿化段上下围岩特征
+    nature: 确定性计算
+    depends_on: [BP04]
+  - id: BP10
+    name: 展示结果
+    actor: Agent
+    input: [评分结果]
+    output: [格式化展示]
+    business_question: 让用户了解特征提取结果
+    nature: 展示
+    depends_on: [BP05, BP06, BP07, BP08, BP09]
+capabilities:
+- id: CAP01
+  name: 数据预处理
+  objective: 标准化深度、规范化品位
+  inputs: [原始 DataFrame]
+  outputs: [预处理后数据]
+  from_steps: [BP02]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 全流程共享
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP02
+  name: 岩性有利评分
+  objective: 检查岩性字段是否命中有利岩性关键词
+  inputs: [DataFrame]
+  outputs: [岩性评分结果]
+  from_steps: [BP05]
+  deterministic: full
+  expert_judgement: [关键词列表]
+  stateful: false
+  reusable_scope: 矿化评价场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP03
+  name: 蚀变有利评分
+  objective: 检查描述文本是否命中有利蚀变关键词
+  inputs: [DataFrame]
+  outputs: [蚀变评分结果]
+  from_steps: [BP06]
+  deterministic: full
+  expert_judgement: [关键词列表]
+  stateful: false
+  reusable_scope: 矿化评价场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP04
+  name: 综合成矿有利度
+  objective: 加权综合评分(Au+岩性+蚀变)
+  inputs: [DataFrame]
+  outputs: [评分 + Top N 排名]
+  from_steps: [BP07]
+  deterministic: full
+  expert_judgement: [权重配置]
+  stateful: false
+  reusable_scope: 成矿预测场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP05
+  name: 多阈值特征强度
+  objective: 按 Au 阈值分组统计岩性和关键词分布
+  inputs: [DataFrame]
+  outputs: [各阈值下分布统计]
+  from_steps: [BP08]
+  deterministic: full
+  expert_judgement: [阈值列表]
+  stateful: false
+  reusable_scope: 特征分析场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP06
+  name: 围岩分布分析
+  objective: 矿化段上下盘多 buffer 岩性统计
+  inputs: [DataFrame, 矿化段列表]
+  outputs: [上下盘岩性统计]
+  from_steps: [BP09]
+  deterministic: full
+  expert_judgement: [buffer 距离]
+  stateful: false
+  reusable_scope: 围岩分析场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP07
+  name: 地质 token 提取
+  objective: 从文本列提取地质相关 token
+  inputs: [DataFrame, 文本列名]
+  outputs: [地质 token 集合]
+  from_steps: [BP03]
+  deterministic: full
+  expert_judgement: [地质特征字符集]
+  stateful: false
+  reusable_scope: 词典管理场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP08
+  name: 词典过滤
+  objective: 过滤出词典中未登记的词
+  inputs: [token 集合, 词典]
+  outputs: [未登记词集合]
+  from_steps: [BP03]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 词典管理场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP09
+  name: 相似度计算
+  objective: 基于编辑距离推荐候选词
+  inputs: [term, 候选词列表]
+  outputs: [相似度排序列表]
+  from_steps: [BP03]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 通用文本匹配
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP10
+  name: 否定词过滤
+  objective: 检查关键词前 window 范围内是否存在否定词
+  inputs: [token 列表, keyword, window]
+  outputs: [是否被否定]
+  from_steps: [BP03]
+  deterministic: full
+  expert_judgement: [否定词列表]
+  stateful: false
+  reusable_scope: 关键词提取场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP11
+  name: 指标关键词提取
+  objective: 从描述中提取成矿指标关键词
+  inputs: [DataFrame, 关键词配置]
+  outputs: [各指标命中统计]
+  from_steps: [BP03]
+  deterministic: full
+  expert_judgement: [关键词配置]
+  stateful: false
+  reusable_scope: 矿化评价场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP12
+  name: 词典映射替换
+  objective: 用词典对文本列做正则替换并保存新版本
+  inputs: [DataFrame, 词典]
+  outputs: [替换后新版本 DataFrame]
+  from_steps: [BP04]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 数据清洗场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP13
+  name: 未登记词扫描
+  objective: 扫描词典中未登记的地质术语
+  inputs: [DataFrame, 词典领域]
+  outputs: [未登记词列表]
+  from_steps: [BP03]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 词典维护场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+architecture_allocation:
+- capability: CAP01
+  decision: operator
+  rationale: 纯内存计算，全功能共享
+  elements:
+  - {layer: operator, name: standardize_depth_types}
+  - {layer: operator, name: normalize_au_grade}
+  hitl: []
+- capability: CAP02
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: score_favorable_lithology}
+  hitl: []
+- capability: CAP03
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: score_favorable_alteration}
+  hitl: []
+- capability: CAP04
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: calculate_prospectivity_score}
+  hitl: []
+- capability: CAP05
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: analyze_feature_strength}
+  hitl: []
+- capability: CAP06
+  decision: operator
+  rationale: 单一职责纯计算(依赖矿化段识别结果)
+  elements:
+  - {layer: operator, name: analyze_wallrock_distribution}
+  hitl: []
+- capability: CAP07
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: extract_unique_tokens}
+  hitl: []
+- capability: CAP08
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: filter_unmapped_terms}
+  hitl: []
+- capability: CAP09
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: calc_similarity}
+  hitl: []
+- capability: CAP10
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: filter_negation_words}
+  hitl: []
+- capability: CAP11
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: extract_indicator_keywords}
+  hitl: []
+- capability: CAP12
+  decision: tool
+  rationale: 含文件 IO，属于 Tool 层
+  elements:
+  - {layer: tool, name: run_lexicon_management}
+  hitl: []
+- capability: CAP13
+  decision: tool
+  rationale: 含文件 IO
+  elements:
+  - {layer: tool, name: run_lexicon_management}
+  hitl: []
+- capability: CAP02
+  decision: tool
+  rationale: 评分工作含 IO、多算子编排、结果组装，属完整任务
+  elements:
+  - {layer: tool, name: run_feature_scoring}
+  hitl: []
+- capability: CAP03
+  decision: tool
+  rationale: 同上
+  elements:
+  - {layer: tool, name: run_feature_scoring}
+  hitl: []
+- capability: CAP04
+  decision: tool
+  rationale: 同上
+  elements:
+  - {layer: tool, name: run_feature_scoring}
+  hitl: []
+- capability: CAP05
+  decision: tool
+  rationale: 同上
+  elements:
+  - {layer: tool, name: run_feature_scoring}
+  hitl: []
+- capability: CAP06
+  decision: tool
+  rationale: 同上
+  elements:
+  - {layer: tool, name: run_feature_scoring}
+  hitl: []
+refactor:
+  source: backend/app/ddprocessing/
+  as_is:
+  - {element: feature_extract.py, type: file, responsibility: 5 个评分 @tool, io: true}
+  - {element: feature_lexicon.py, type: file, responsibility: 3 个词典 @tool, io: true}
+  - {element: feature_scoring.py, type: file, responsibility: 5 个评分算子}
+  - {element: text_features.py, type: file, responsibility: 7 个文本处理算子}
+  diagnosis: [feature_extract.py 的 5 个评分工具粒度过细，Agent 面对过多选择, feature_lexicon.py 的 3 个词典工具粒度过细, 旧 QC 工具已删除(feature_extract.py 中无 QC 依赖), 词典映射未纳入 Skill 工作流作为必选步骤]
+  mapping:
+  - {as_is: feature_extract.py 的 5 个工具, layer: tool, action: MERGE, to: run_feature_scoring}
+  - {as_is: feature_lexicon.py 的 3 个工具, layer: tool, action: MERGE, to: run_lexicon_management}
+  - {as_is: feature_scoring.py 的所有算子, layer: operator, action: KEEP, to: 保留在 feature_scoring.py}
+  - {as_is: text_features.py 的所有算子, layer: operator, action: KEEP, to: 保留在 text_features.py}
+  - {as_is: null, layer: skill, action: NEW, to: feature-extraction}
+  behavior_preservation: 评分算法行为不变，词典映射行为不变，仅工具合并
+  tests_disposition: [新增 run_feature_scoring 和 run_lexicon_management 的单元测试]
+operators:
+- name: score_favorable_lithology
+  category: Signal
+  capability: 检查岩性字段是否命中有利岩性关键词
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: df, type: DataFrame, required: true}
+  - {name: keywords, type: list, optional: true}
+  output:
+  - {name: scores, type: pd.Series, description: 每行命中得分(0.0/1.0)}
+  parameters: []
+  validation: [lithology 或 lith_lithology 列存在]
+  algorithm: 拼接岩性文本 -> keywords 正则匹配
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_feature_scoring]
+  decision: 已有 Operator，保持不动
+- name: score_favorable_alteration
+  category: Signal
+  capability: 检查描述文本是否命中有利蚀变关键词
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: df, type: DataFrame, required: true}
+  - {name: keywords, type: list, optional: true}
+  output:
+  - {name: scores, type: pd.Series, description: 每行命中得分(0.0/1.0)}
+  parameters: []
+  validation: [描述列存在]
+  algorithm: 拼接描述文本 -> keywords 正则匹配
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_feature_scoring]
+  decision: 已有 Operator，保持不动
+- name: calculate_prospectivity_score
+  category: Math
+  capability: 加权综合成矿有利度评分
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: df, type: DataFrame, required: true}
+  - {name: weights, type: dict, optional: true}
+  output:
+  - {name: scores, type: pd.Series, description: 归一化范围0到1的评分}
+  parameters: []
+  validation: [au_grade_numeric 列存在]
+  algorithm: au min-max 归一化 + 岩性分量 + 蚀变分量
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_feature_scoring]
+  decision: 已有 Operator，保持不动
+- name: analyze_feature_strength
+  category: Signal
+  capability: 多阈值特征强度对比
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: df, type: DataFrame, required: true}
+  - {name: au_thresholds, type: list, required: true}
+  output:
+  - {name: result, type: dict, description: 各阈值下岩性和关键词分布}
+  parameters: []
+  validation: [au_grade_numeric 列存在]
+  algorithm: 按阈值筛选 -> 岩性分布排名 -> 关键词频率排名
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_feature_scoring]
+  decision: 已有 Operator，保持不动
+- name: analyze_wallrock_distribution
+  category: Signal
+  capability: 矿化段上下围岩岩性分布分析
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: df, type: DataFrame, required: true}
+  - {name: intervals, type: list, required: true}
+  - {name: buffers, type: list, optional: true}
+  output:
+  - {name: result, type: list, description: 各矿化段上下盘岩性统计}
+  parameters: []
+  validation: [hole_id, from_depth, to_depth 列存在]
+  algorithm: 按矿化段 -> 上盘/下盘 buffer 范围 -> 岩性统计
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_feature_scoring]
+  decision: 已有 Operator，保持不动
+- name: extract_unique_tokens
+  category: Text
+  capability: 从文本列提取唯一的地质相关 token
+  action: REUSE
+  scope: generic
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: df, type: DataFrame, required: true}
+  - {name: text_cols, type: list, required: true}
+  output:
+  - {name: tokens, type: set, description: 地质 token 集合}
+  parameters: []
+  algorithm: 按分隔符切分 -> 筛选含地质字符的 token
+  dependencies: [pandas, re]
+  side_effects: none
+  deterministic: true
+  called_by: [run_lexicon_management]
+  decision: 已有 Operator，保持不动
+- name: filter_unmapped_terms
+  category: Text
+  capability: 过滤出词典中不存在的地质 token
+  action: REUSE
+  scope: generic
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: tokens, type: set, required: true}
+  - {name: lexicon, type: dict, required: true}
+  output:
+  - {name: unmapped, type: set, description: 未登记词集合}
+  parameters: []
+  algorithm: tokens - lexicon.keys()
+  dependencies: []
+  side_effects: none
+  deterministic: true
+  called_by: [run_lexicon_management]
+  decision: 已有 Operator，保持不动
+- name: calc_similarity
+  category: Text
+  capability: 基于编辑距离计算相似度
+  action: REUSE
+  scope: generic
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: term, type: str, required: true}
+  - {name: candidates, type: list, required: true}
+  output:
+  - {name: results, type: list, description: 按相似度降序排列的候选词列表}
+  parameters: []
+  algorithm: Levenshtein distance -> 归一化相似度
+  dependencies: []
+  side_effects: none
+  deterministic: true
+  called_by: [run_lexicon_management]
+  decision: 已有 Operator，保持不动
+- name: filter_negation_words
+  category: Text
+  capability: 检查关键词前 window 范围内是否存在否定词
+  action: REUSE
+  scope: generic
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: tokens, type: list, required: true}
+  - {name: keyword, type: str, required: true}
+  - {name: window, type: int, default: 3}
+  output:
+  - {name: is_negated, type: bool}
+  parameters: []
+  algorithm: 定位关键词 -> 前 window 范围内检查否定词
+  dependencies: []
+  side_effects: none
+  deterministic: true
+  called_by: [run_lexicon_management]
+  decision: 已有 Operator，保持不动
+- name: extract_indicator_keywords
+  category: Text
+  capability: 从文本列中提取成矿指标关键词
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input:
+  - {name: df, type: DataFrame, required: true}
+  - {name: keyword_config, type: dict, required: true}
+  output:
+  - {name: indicators, type: dict, description: 指标名 -> bool Series}
+  parameters: []
+  algorithm: 拼接文本 -> 关键词正则匹配
+  dependencies: [pandas, re]
+  side_effects: none
+  deterministic: true
+  called_by: [run_lexicon_management]
+  decision: 已有 Operator，保持不动
+tools:
+- name: run_feature_scoring
+  purpose: 对数据集执行岩性评分、蚀变评分、成矿有利度、特征强度、围岩分析
+  action: NEW
+  inputs:
+  - {name: dataset_id, type: str, source: state.active_dataset_id, derived: true}
+  parameters:
+  - name: dataset_id
+    placement: tool
+    class: derived
+    binding: {provider: tool_internal, method: derive_and_validate, source: runtime.state.active_dataset_id}
+    exposure: {tool_api: none, skill: none}
+    resolution: {primary: derived}
+    reason: 数据集 ID 由上游写入 state
+  - name: action
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: required, skill: auto}
+    resolution: {primary: user}
+    reason: 用户选择评分类型
+  - name: top_n
+    placement: tool
+    class: user
+    default: 10
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: optional, skill: auto}
+    resolution: {primary: user}
+    reason: 成矿有利度 Top N
+  - name: thresholds
+    placement: tool
+    class: user
+    default: '[0.1, 0.5]'
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: optional, skill: auto}
+    resolution: {primary: user}
+    reason: 特征强度分析阈值
+  - name: au_threshold
+    placement: tool
+    class: user
+    default: 0.5
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: optional, skill: auto}
+    resolution: {primary: user}
+    reason: 围岩分析矿化阈值
+  - name: buffers
+    placement: tool
+    class: user
+    default: '[5, 10, 15, 20]'
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: optional, skill: auto}
+    resolution: {primary: user}
+    reason: 围岩分析 buffer 距离
+  outputs:
+  - {name: result, type: dict, description: 评分结果}
+  modules:
+  - {name: load_dataset, role: input_adapter, operator: null, io: true}
+  - {name: preprocess, role: processing, operator: standardize_depth_types + normalize_au_grade}
+  - {name: route_action, role: processing, operator: null, description: 按 action 路由到对应评分算子}
+  operators: [score_favorable_lithology, score_favorable_alteration, calculate_prospectivity_score, analyze_feature_strength, analyze_wallrock_distribution]
+  parameter_mapping: {}
+  io: 读 CSV(Input Adapter)
+  state: 无跨调用状态
+  validation: [dataset_id 对应的数据集存在]
+  error_handling: {load_dataset: 报错提示数据集不存在, 缺少文本列: 跳过该评分项}
+  result_qc: []
+  side_effects: none
+  called_by: [feature-extraction]
+  test_cases: [岩性评分, 蚀变评分, 成矿有利度, 特征强度, 围岩分析, 缺少文本列]
+  decision: 合并 5 个独立评分工具为 1 个
+  capabilities: [CAP02, CAP03, CAP04, CAP05, CAP06]
+- name: run_lexicon_management
+  purpose: '管理词典操作: 扫描未登记词、提取指标关键词、执行词典映射替换'
+  action: NEW
+  inputs:
+  - {name: dataset_id, type: str, source: state.active_dataset_id, derived: true}
+  parameters:
+  - name: dataset_id
+    placement: tool
+    class: derived
+    binding: {provider: tool_internal, method: derive_and_validate, source: runtime.state.active_dataset_id}
+    exposure: {tool_api: none, skill: none}
+    resolution: {primary: derived}
+    reason: 数据集 ID 由上游写入 state
+  - name: action
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: required, skill: auto}
+    resolution: {primary: user}
+    reason: scan / keywords / apply
+  - name: domains
+    placement: tool
+    class: user
+    default: '[lithology, alteration, mineral, structure]'
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: optional, skill: auto}
+    resolution: {primary: user}
+    reason: 词典领域筛选
+  outputs:
+  - {name: result, type: dict}
+  modules:
+  - {name: load_dataset, role: input_adapter, operator: null, io: true}
+  - {name: load_lexicon, role: input_adapter, operator: null, io: true}
+  - {name: route_action, role: processing, operator: null, description: 按 action 路由}
+  operators: [extract_unique_tokens, filter_unmapped_terms, extract_indicator_keywords]
+  parameter_mapping: {}
+  io: 读 CSV + 读词典 JSON + 写 CSV 快照(apply 时)
+  state: 无跨调用状态
+  validation: [dataset_id 对应的数据集存在, 词典文件存在]
+  error_handling: {词典文件不存在: 报错提示, action 非法: 报错提示可用操作}
+  result_qc: []
+  side_effects: [写 CSV 快照(apply 时)]
+  called_by: [feature-extraction]
+  test_cases: [扫描未登记词, 指标关键词提取, 词典映射替换, 未知 domain]
+  decision: 合并 3 个独立词典工具为 1 个
+  capabilities: [CAP07, CAP08, CAP11, CAP12, CAP13]
+skills:
+- name: feature-extraction
+  purpose: 从清洗后数据集中提取地质特征信息，包括词典映射统一术语和特征评分
+  action: NEW
+  trigger: 用户完成 QC 后说"看特征"、"跑特征提取"、"分析岩性"时
+  preconditions: [数据集已注册且 active_dataset_id 在 state 中可用]
+  inputs: [active_dataset_id(从 state 读取)]
+  tools:
+  - {name: run_feature_scoring, action: NEW}
+  - {name: run_lexicon_management, action: NEW}
+  workflow: "数据集就绪\n  ↓\n词典管理 ← 用户可自定义词典内容\n  ↓\n词典映射替换(必选) ← run_lexicon_management(action=apply)\n  ↓\n特征评分 ← run_feature_scoring(action=...)\n  ├── lithology → 岩性评分\n  ├── alteration → 蚀变评分\n  ├── prospectivity → 综合成矿有利度(Top N)\n  ├── strength\
+    \ → 多阈值特征强度\n  └── wallrock → 围岩分析\n  ↓\n展示结果\n"
+  branches:
+  - {condition: 用户先查看词典, path: scan -> 自定义词典 -> apply}
+  - {condition: 用户直接使用默认词典, path: apply(默认词典) -> 评分}
+  - {condition: 用户选择评分类型, path: 按 action 路由到对应评分}
+  parameter_strategy:
+    action: {resolution: user, rule: 用户选择操作类型}
+    domains: {resolution: default, rule: 默认全部领域}
+    top_n: {resolution: default, rule: 默认 Top 10}
+    thresholds: {resolution: default, rule: 默认0.1和0.5}
+    au_threshold: {resolution: default, rule: 默认 0.5}
+    buffers: {resolution: default, rule: 默认5_10_15_20}
+  hitl:
+  - {condition: 词典映射前, ask: 确认使用当前词典执行映射替换？用户可先查看并自定义词典内容, default: 使用默认词典执行}
+  retry: {run_feature_scoring: 不重试, run_lexicon_management: 不重试}
+  validation: [词典映射后版本号正确递增, 评分结果非空]
+  outputs: [特征评分结果, 词典映射后新版本]
+  references: [references/feature_scoring.md, references/lexicon_domains.md]
+  decision: 特征提取含词典管理和评分两大步骤，属于流程编排层
+  capabilities: [CAP02, CAP03, CAP04, CAP05, CAP06, CAP07, CAP08, CAP11, CAP12, CAP13]
+parameter_flow:
+- name: dataset_id
+  owner: tool.run_feature_scoring
+  class: derived
+  binding: {provider: tool_internal, method: derive_and_validate}
+  exposure: {tool_api: none, skill: none}
+  resolution: {primary: derived}
+- name: dataset_id
+  owner: tool.run_lexicon_management
+  class: derived
+  binding: {provider: tool_internal, method: derive_and_validate}
+  exposure: {tool_api: none, skill: none}
+  resolution: {primary: derived}
+- name: action
+  owner: tool.run_feature_scoring
+  class: user
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: required, skill: auto}
+  resolution: {primary: user}
+- name: action
+  owner: tool.run_lexicon_management
+  class: user
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: required, skill: auto}
+  resolution: {primary: user}
+- name: domains
+  owner: tool.run_lexicon_management
+  class: user
+  default: '[lithology, alteration, mineral, structure]'
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: optional, skill: auto}
+  resolution: {primary: default}
+- name: top_n
+  owner: tool.run_feature_scoring
+  class: user
+  default: 10
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: optional, skill: auto}
+  resolution: {primary: default}
+- name: thresholds
+  owner: tool.run_feature_scoring
+  class: user
+  default: '[0.1, 0.5]'
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: optional, skill: auto}
+  resolution: {primary: default}
+- name: au_threshold
+  owner: tool.run_feature_scoring
+  class: user
+  default: 0.5
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: optional, skill: auto}
+  resolution: {primary: default}
+- name: buffers
+  owner: tool.run_feature_scoring
+  class: user
+  default: '[5, 10, 15, 20]'
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: optional, skill: auto}
+  resolution: {primary: default}
+decisions:
+- {id: ADR01, question: 特征评分和词典管理是否应合并为一个功能？, decision: 是，合并为一个功能 feature-extraction, reason: 用户视角'特征提取'是一个整体，词典映射是评分的前置步骤, confirmed_by: HITL#1-R01}
+- {id: ADR02, question: 词典映射在 workflow 中的位置？, decision: 词典映射是必选步骤，先于特征评分, reason: 词典映射统一术语后，特征评分在规范化数据上执行，结果更准确, confirmed_by: HITL#2c-S01}
+- {id: ADR03, question: 评分工具是否应合并为 1 个？, decision: 是，合并为 run_feature_scoring, reason: 5 个独立工具粒度过细，按 action 参数路由更简洁, confirmed_by: HITL#2b-T01}
+- {id: ADR04, question: 词典工具是否应合并为 1 个？, decision: 是，合并为 run_lexicon_management, reason: 3 个独立工具粒度过细, confirmed_by: HITL#2b-T02}
+development_tasks:
+- id: DF01
+  layer: tool
+  task: 实现 run_lexicon_management Tool(合并 scan/keywords/apply)
+  depends_on: []
+  status: todo
+- id: DF02
+  layer: tool
+  task: 实现 run_feature_scoring Tool(合并 5 个评分)
+  depends_on: []
+  status: todo
+- id: DF03
+  layer: test
+  task: 为 run_lexicon_management 编写单元测试
+  depends_on: [DF01]
+  status: todo
+- id: DF04
+  layer: test
+  task: 为 run_feature_scoring 编写单元测试
+  depends_on: [DF02]
+  status: todo
+- id: DF05
+  layer: skill
+  task: 新建 feature-extraction/SKILL.md
+  depends_on: [DF01, DF02]
+  status: todo
+- id: DF06
+  layer: registry
+  task: 更新 config.yaml 注册新工具
+  depends_on: [DF01, DF02, DF03, DF04, DF05]
+  status: todo

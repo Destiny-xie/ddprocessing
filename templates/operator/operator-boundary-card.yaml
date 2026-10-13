@@ -1,0 +1,42 @@
+schema_version: 1
+candidate_name: ""
+requested_by: ""
+calculation_goal: ""
+non_goals: []
+applicability: []
+unsupported_cases: []
+inputs_summary: ""
+outputs_summary: ""
+why_not_private_helper: ""
+why_not_compose_in_tool: ""
+independent_contract_value: ""
+independent_test_value: ""
+independent_evolution_or_governance_value: ""
+external_io_required: false
+user_or_session_context_required: false
+workflow_or_business_decision_required: false
+fixed_algorithm_whole: false
+manifest_candidates:
+  - operator_ref: ""
+    relation: direct | similar | deprecated | replaced
+    decision: reuse | exclude
+    reason: ""
+proposed_classification:
+  visibility: private | public
+  scope: primitive | common | domain
+  lifecycle_candidate: experimental | stable | deprecated | removed
+  risk_tier: standard | scientific_critical | platform_critical
+state_mode: stateless_compute | state_fit | state_transform | state_update | state_accumulate | state_finalize
+alias_summary: ""
+randomness_summary: ""
+execution_summary: ""
+owner_candidate: ""
+decision: reuse | compose_in_tool | compatible_extend | new_major_version | new_operator | blocked
+operator_dependencies: []
+caller_impact:
+  existing_tools: []
+  migration_required: false
+  migration_summary: ""
+open_questions: []
+blocking_evidence: []
+required_approvals: []

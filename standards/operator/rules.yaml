@@ -1,0 +1,632 @@
+version: 2.4-integrated-v1.2
+purpose: Operator rule index; full semantics are defined only in canonical_file/canonical_section.
+rules:
+- id: OP-GOV-001
+  level: MUST
+  title: 规范等级
+  applies_when: all
+  canonical_file: docs/dev-standards/operator/00-core-governance.md
+  enforcement:
+  - human_review
+  - coding_agent_decision
+  canonical_section: OP-GOV-001
+- id: OP-GOV-002
+  level: MUST_NOT
+  title: Coding Agent 不得批准公共化、例外、兼容性或生命周期
+  applies_when: public_change
+  canonical_file: docs/dev-standards/operator/00-core-governance.md
+  enforcement:
+  - human_review
+  - coding_agent_decision
+  - human_approval
+  canonical_section: OP-GOV-002
+- id: OP-GOV-003
+  level: MUST
+  title: 一类事实一个权威来源
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/00-core-governance.md
+  enforcement:
+  - schema_validation
+  - repository_static_check
+  - human_review
+  canonical_section: OP-GOV-003
+- id: OP-GOV-004
+  level: MUST_NOT
+  title: 不得人工修改生成物
+  applies_when: generated_artifact
+  canonical_file: docs/dev-standards/operator/00-core-governance.md
+  enforcement:
+  - repository_static_check
+  canonical_section: OP-GOV-004
+- id: OP-GOV-005
+  level: MUST
+  title: 公共变更必须经 PR 和授权审查
+  applies_when: public_change
+  canonical_file: docs/dev-standards/operator/00-core-governance.md
+  enforcement:
+  - repository_static_check
+  - human_review
+  - human_approval
+  canonical_section: OP-GOV-005
+- id: OP-BND-001
+  level: MUST
+  title: Operator 具有单一稳定计算目标
+  applies_when: operator_candidate
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - human_review
+  - coding_agent_decision
+  canonical_section: OP-BND-001
+- id: OP-BND-002
+  level: MUST_NOT
+  title: 不得解释用户意图、会话或流程
+  applies_when: operator_candidate
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - repository_static_check
+  - human_review
+  canonical_section: OP-BND-002
+- id: OP-BND-003
+  level: MUST_NOT
+  title: 不得执行外部 I/O 或调用远程能力
+  applies_when: operator_implementation
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - repository_static_check
+  - repository_dynamic_test
+  canonical_section: OP-BND-003
+- id: OP-BND-004
+  level: MUST
+  title: 只接收已加载内存对象
+  applies_when: operator_public_input
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - schema_validation
+  - human_review
+  canonical_section: OP-BND-004
+- id: OP-BND-005
+  level: MUST
+  title: 可独立测试且结果来自显式计算
+  applies_when: operator_candidate
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - repository_dynamic_test
+  - human_review
+  canonical_section: OP-BND-005
+- id: OP-BND-006
+  level: MUST
+  title: 按计算与业务职责区分 Operator 和 Tool
+  applies_when: operator_candidate
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - human_review
+  - coding_agent_decision
+  canonical_section: OP-BND-006
+- id: OP-BND-007
+  level: MUST
+  title: 公共化必须满足独立价值与治理收益
+  applies_when: new_public_operator
+  canonical_file: docs/dev-standards/operator/00-core-governance.md
+  enforcement:
+  - human_review
+  - human_approval
+  canonical_section: OP-BND-007
+- id: OP-BND-008
+  level: SHOULD
+  title: 多个平级能力默认由 Tool 组合
+  applies_when: composite_requirement
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - human_review
+  - coding_agent_decision
+  canonical_section: OP-BND-008
+- id: OP-BND-009
+  level: MUST_NOT
+  title: 不得隐藏算法选择或静默补齐
+  applies_when: operator_implementation
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - repository_dynamic_test
+  - human_review
+  canonical_section: OP-BND-009
+- id: OP-BND-010
+  level: MUST_NOT
+  title: 不得执行业务动作或生成业务产物
+  applies_when: operator_implementation
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - repository_static_check
+  - repository_dynamic_test
+  canonical_section: OP-BND-010
+- id: OP-BND-011
+  level: MUST
+  title: 本地模型推理和训练遵守显式状态边界
+  applies_when: model_or_training
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+  - human_review
+  canonical_section: OP-BND-011
+- id: OP-DEP-001
+  level: MUST
+  title: 依赖单向且无环
+  applies_when: dependency_change
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - repository_static_check
+  canonical_section: OP-DEP-001
+- id: OP-DEP-002
+  level: SHOULD_NOT
+  title: 平级 Domain 默认不得直接依赖
+  applies_when: cross_domain_dependency
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - repository_static_check
+  - human_review
+  canonical_section: OP-DEP-002
+- id: OP-DEP-003
+  level: MUST
+  title: 公共 Operator 依赖必须声明
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - schema_validation
+  - repository_static_check
+  canonical_section: OP-DEP-003
+- id: OP-DEP-004
+  level: MUST
+  title: 第三方库公共封装必须有长期治理价值
+  applies_when: third_party_wrapper
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - human_review
+  - repository_static_check
+  canonical_section: OP-DEP-004
+- id: OP-API-001
+  level: MUST
+  title: operator_id 稳定、唯一且不复用
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - schema_validation
+  - repository_static_check
+  canonical_section: OP-API-001
+- id: OP-API-002
+  level: MUST
+  title: 公共实现绑定统一协议并显式导出
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - repository_static_check
+  canonical_section: OP-API-002
+- id: OP-API-003
+  level: MUST_NOT
+  title: Adapter 不得包含业务或算法逻辑
+  applies_when: adapter_change
+  canonical_file: docs/dev-standards/operator/10-boundary-dependency-api.md
+  enforcement:
+  - repository_static_check
+  - human_review
+  canonical_section: OP-API-003
+- id: OP-CTR-001
+  level: MUST
+  title: 公共入口严格校验输入契约
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+  canonical_section: OP-CTR-001
+- id: OP-CTR-002
+  level: MAY
+  title: 允许已声明的无损表示规范化
+  applies_when: representation_normalization
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - repository_dynamic_test
+  - human_review
+  canonical_section: OP-CTR-002
+- id: OP-CTR-003
+  level: MUST_NOT
+  title: 不得隐式执行语义转换
+  applies_when: semantic_conversion
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - repository_dynamic_test
+  - human_review
+  canonical_section: OP-CTR-003
+- id: OP-CTR-004
+  level: MUST
+  title: 影响语义和复现的参数进入契约
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+  canonical_section: OP-CTR-004
+- id: OP-CTR-005
+  level: MUST
+  title: 公共 Operator 声明完整基础契约
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - schema_validation
+  - repository_static_check
+  canonical_section: OP-CTR-005
+- id: OP-CTR-006
+  level: MUST
+  title: 相关场景声明专项契约
+  applies_when: conditional_capability
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+  canonical_section: OP-CTR-006
+- id: OP-CTR-007
+  level: MUST_NOT
+  title: 公共接口不得使用无约束模糊类型
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - repository_static_check
+  - schema_validation
+  canonical_section: OP-CTR-007
+- id: OP-CTR-008
+  level: MUST
+  title: 声明 alias 并默认禁止 in-place
+  applies_when: array_tensor_dataframe
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+  canonical_section: OP-CTR-008
+- id: OP-CTR-009
+  level: MUST
+  title: 领域数据引用版本化 Profile
+  applies_when: scientific_domain
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - schema_validation
+  - repository_static_check
+  canonical_section: OP-CTR-009
+- id: OP-CTR-010
+  level: MUST
+  title: 无隐藏副作用且诊断结构化
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - repository_static_check
+  - repository_dynamic_test
+  canonical_section: OP-CTR-010
+- id: OP-ERR-001
+  level: MUST
+  title: 使用类型化错误和稳定错误码
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+  canonical_section: OP-ERR-001
+- id: OP-ERR-002
+  level: MUST
+  title: 无有效结果时快速失败
+  applies_when: failure_path
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - repository_dynamic_test
+  canonical_section: OP-ERR-002
+- id: OP-ERR-003
+  level: MUST
+  title: 第三方异常映射并保留异常链
+  applies_when: third_party_dependency
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - repository_dynamic_test
+  canonical_section: OP-ERR-003
+- id: OP-ERR-004
+  level: MUST
+  title: 降级由调用方显式启用
+  applies_when: degradation
+  canonical_file: docs/dev-standards/operator/20-contract-error-diagnostics.md
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+  canonical_section: OP-ERR-004
+- id: OP-STA-001
+  level: MUST
+  title: 声明显式状态模式
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/30-state-runtime-randomness.md
+  enforcement:
+  - schema_validation
+  canonical_section: OP-STA-001
+- id: OP-STA-002
+  level: MUST_NOT
+  title: 不得保留隐藏跨调用可变状态
+  applies_when: stateful
+  canonical_file: docs/dev-standards/operator/30-state-runtime-randomness.md
+  enforcement:
+  - repository_dynamic_test
+  - human_review
+  canonical_section: OP-STA-002
+- id: OP-STA-003
+  level: MUST
+  title: 持久化状态携带兼容元数据并测试
+  applies_when: persistent_state
+  canonical_file: docs/dev-standards/operator/30-state-runtime-randomness.md
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+  canonical_section: OP-STA-003
+- id: OP-STA-004
+  level: MUST_NOT
+  title: 不得默认反序列化不可信任意对象
+  applies_when: persistent_state
+  canonical_file: docs/dev-standards/operator/30-state-runtime-randomness.md
+  enforcement:
+  - repository_static_check
+  - repository_dynamic_test
+  canonical_section: OP-STA-004
+- id: OP-RUN-001
+  level: MUST
+  title: 声明最终 execution_profile
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/30-state-runtime-randomness.md
+  enforcement:
+  - schema_validation
+  - repository_static_check
+  canonical_section: OP-RUN-001
+- id: OP-RUN-002
+  level: MUST
+  title: 声明可复现等级和范围
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/30-state-runtime-randomness.md
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+  canonical_section: OP-RUN-002
+- id: OP-RNG-001
+  level: MUST
+  title: 随机行为使用结构化契约
+  applies_when: stochastic
+  canonical_file: docs/dev-standards/operator/30-state-runtime-randomness.md
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+  canonical_section: OP-RNG-001
+- id: OP-RNG-002
+  level: MUST_NOT
+  title: 不得使用隐藏全局 RNG
+  applies_when: stochastic
+  canonical_file: docs/dev-standards/operator/30-state-runtime-randomness.md
+  enforcement:
+  - repository_static_check
+  - repository_dynamic_test
+  canonical_section: OP-RNG-002
+- id: OP-RUN-003
+  level: MUST
+  title: 流式计算声明分块和归并语义
+  applies_when: streaming
+  canonical_file: docs/dev-standards/operator/30-state-runtime-randomness.md
+  enforcement:
+  - schema_validation
+  - repository_dynamic_test
+  canonical_section: OP-RUN-003
+- id: OP-DIS-001
+  level: MUST
+  title: 公共变更前先查询 manifest
+  applies_when: public_change
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - coding_agent_decision
+  - repository_static_check
+  canonical_section: OP-DIS-001
+- id: OP-DIS-002
+  level: MUST
+  title: 完成充分检索闭环
+  applies_when: new_or_changed_public_operator
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - coding_agent_decision
+  - repository_static_check
+  - human_review
+  canonical_section: OP-DIS-002
+- id: OP-DIS-003
+  level: MUST
+  title: 使用固定决策枚举和顺序
+  applies_when: public_change
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - schema_validation
+  - coding_agent_decision
+  canonical_section: OP-DIS-003
+- id: OP-DIS-004
+  level: MUST
+  title: 记录主要候选和排除理由
+  applies_when: public_change
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - repository_static_check
+  - human_review
+  canonical_section: OP-DIS-004
+- id: OP-MAN-001
+  level: MUST
+  title: manifest 自动生成且完整
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - repository_static_check
+  canonical_section: OP-MAN-001
+- id: OP-MAN-002
+  level: MUST
+  title: 批准版本生成完整快照
+  applies_when: approved_public_version
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - repository_static_check
+  canonical_section: OP-MAN-002
+- id: OP-VER-001
+  level: MUST
+  title: 按完整维度比较兼容性
+  applies_when: public_change
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - repository_static_check
+  - human_review
+  canonical_section: OP-VER-001
+- id: OP-VER-002
+  level: MUST
+  title: 兼容扩展满足旧调用方和旧语义不变
+  applies_when: compatible_extend_candidate
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - repository_static_check
+  - repository_dynamic_test
+  - human_review
+  canonical_section: OP-VER-002
+- id: OP-VER-003
+  level: MUST
+  title: 破坏性契约变化使用主版本并提供迁移
+  applies_when: breaking_same_goal
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - human_review
+  - repository_static_check
+  canonical_section: OP-VER-003
+- id: OP-VER-004
+  level: MUST
+  title: 目标、语义或科学假设变化新建 ID
+  applies_when: changed_goal_or_semantics
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - human_review
+  - repository_static_check
+  canonical_section: OP-VER-004
+- id: OP-LFC-001
+  level: MUST
+  title: 生命周期转换满足批准要求
+  applies_when: lifecycle_change
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - repository_static_check
+  - human_review
+  - human_approval
+  canonical_section: OP-LFC-001
+- id: OP-LFC-002
+  level: MUST
+  title: 废弃和移除完成替代与调用方迁移
+  applies_when: deprecate_or_remove
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - repository_static_check
+  - repository_dynamic_test
+  - human_review
+  - human_approval
+  canonical_section: OP-LFC-002
+- id: OP-CHG-001
+  level: MUST
+  title: 公共变更提交结构化 ChangeRecord
+  applies_when: public_change
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - schema_validation
+  - repository_static_check
+  canonical_section: OP-CHG-001
+- id: OP-CHG-002
+  level: MUST
+  title: 关键证据或批准缺失时 blocked
+  applies_when: insufficient_evidence
+  canonical_file: docs/dev-standards/operator/40-discovery-version-lifecycle.md
+  enforcement:
+  - coding_agent_decision
+  - human_review
+  canonical_section: OP-CHG-002
+- id: OP-TST-001
+  level: MUST
+  title: 公共 Operator 具备基础测试
+  applies_when: public_operator
+  canonical_file: docs/dev-standards/operator/50-testing-scientific-validation.md
+  enforcement:
+  - repository_dynamic_test
+  - repository_static_check
+  canonical_section: OP-TST-001
+- id: OP-TST-002
+  level: MUST
+  title: 能力标签触发最低测试且不得规避
+  applies_when: conditional_capability
+  canonical_file: docs/dev-standards/operator/50-testing-scientific-validation.md
+  enforcement:
+  - schema_validation
+  - repository_static_check
+  canonical_section: OP-TST-002
+- id: OP-TST-003
+  level: MUST
+  title: 已有 Tool 调用方时执行真实回归
+  applies_when: used_by_tool
+  canonical_file: docs/dev-standards/operator/50-testing-scientific-validation.md
+  enforcement:
+  - repository_dynamic_test
+  - repository_static_check
+  canonical_section: OP-TST-003
+- id: OP-TST-004
+  level: SHOULD_NOT
+  title: 普通 CI 不默认硬编码性能阈值
+  applies_when: performance_test
+  canonical_file: docs/dev-standards/operator/50-testing-scientific-validation.md
+  enforcement:
+  - human_review
+  - repository_static_check
+  canonical_section: OP-TST-004
+- id: OP-TST-005
+  level: MUST
+  title: 按变更类型触发性质、复现和 characterization 测试
+  applies_when: special_change
+  canonical_file: docs/dev-standards/operator/50-testing-scientific-validation.md
+  enforcement:
+  - repository_dynamic_test
+  - human_review
+  canonical_section: OP-TST-005
+- id: OP-SCI-001
+  level: MUST
+  title: 科学关键能力提供独立可追溯证据
+  applies_when: scientific_critical
+  canonical_file: docs/dev-standards/operator/50-testing-scientific-validation.md
+  enforcement:
+  - scientific_validation
+  - human_review
+  canonical_section: OP-SCI-001
+- id: OP-SCI-002
+  level: MUST_NOT
+  title: 不得只用同一实现自证领域正确性
+  applies_when: scientific_domain
+  canonical_file: docs/dev-standards/operator/50-testing-scientific-validation.md
+  enforcement:
+  - scientific_validation
+  - human_review
+  canonical_section: OP-SCI-002
+- id: OP-CI-001
+  level: MUST
+  title: 机器可判定规则进入自动检查
+  applies_when: all
+  canonical_file: docs/dev-standards/operator/60-ci-acceptance.md
+  enforcement:
+  - repository_static_check
+  canonical_section: OP-CI-001
+- id: OP-CI-002
+  level: MUST
+  title: 语义问题由授权人工审查
+  applies_when: semantic_review
+  canonical_file: docs/dev-standards/operator/60-ci-acceptance.md
+  enforcement:
+  - human_review
+  canonical_section: OP-CI-002
+- id: OP-CI-003
+  level: MUST
+  title: 公共变更输出结构化验收
+  applies_when: public_change
+  canonical_file: docs/dev-standards/operator/60-ci-acceptance.md
+  enforcement:
+  - schema_validation
+  - repository_static_check
+  canonical_section: OP-CI-003

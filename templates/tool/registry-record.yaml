@@ -1,0 +1,22 @@
+schema_version: '1.2'
+tool_id: null
+version: null
+visibility: public
+scope: domain
+domain: null
+lifecycle: experimental
+risk_tier: null
+owner: null
+approval:
+  status: pending
+  approved_by: null
+  approved_at: null
+exposure:
+  agent_direct: false
+  skill_allowed: true
+  workflow_allowed: true
+  api_allowed: false
+  ui_action_allowed: false
+replaced_by: null
+deprecated_since: null
+metadata: {}

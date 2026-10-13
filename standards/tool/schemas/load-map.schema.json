@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deepmine-load-map.schema.json",
+  "type": "object",
+  "required": [
+    "version",
+    "policy",
+    "bootstrap"
+  ],
+  "properties": {
+    "version": {
+      "type": "string"
+    },
+    "policy": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "bootstrap": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "always_on_rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "task_types": {
+      "type": "object"
+    },
+    "phases": {
+      "type": "object"
+    },
+    "conditional_rules": {
+      "type": "object"
+    },
+    "capability_to_rule_groups": {
+      "type": "object"
+    },
+    "unresolved_trigger_behavior": {
+      "enum": [
+        "blocked"
+      ]
+    }
+  }
+}

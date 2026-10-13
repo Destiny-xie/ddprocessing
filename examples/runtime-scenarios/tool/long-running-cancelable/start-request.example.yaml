@@ -1,0 +1,17 @@
+operation: start_request
+request:
+  dataset_id: ds-large-1
+envelope:
+  run_id: run-scan-1
+  attempt_id: attempt-1
+  trace_id: trace-scan-1
+  tenant_id: tenant-1
+  actor:
+    id: user-1
+    type: authenticated_user
+  permissions:
+  - dataset:read
+  requested_tool:
+    tool_id: geo.dataset.scan_large
+    version: 1.0.0
+  cancellation_token: cancel-scan-1

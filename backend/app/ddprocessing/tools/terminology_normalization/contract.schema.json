@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "run_terminology_normalization request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action"],
+  "properties": {
+    "action": {"enum": ["preview", "apply"]},
+    "dataset_id": {"type": ["string", "null"]},
+    "domains": {
+      "type": ["array", "null"],
+      "items": {"enum": ["lithology", "alteration", "mineral", "structure"]},
+      "uniqueItems": true
+    },
+    "confirmation_id": {"type": "string"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"action": {"const": "apply"}}},
+      "then": {"properties": {"confirmation_id": {"minLength": 1}}, "required": ["confirmation_id"]}
+    }
+  ]
+}

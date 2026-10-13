@@ -1,0 +1,49 @@
+schema_version: '1.0'
+skill_id: example.dataset_quality_review
+version: 0.1.0
+task_goal: Review one dataset quality report and produce a decision-ready summary.
+non_goals:
+  - Modify the dataset.
+trigger:
+  description: Review a dataset quality report when a caller needs a concise readiness summary and evidence.
+  positive_examples:
+    - Review this dataset quality report and tell me whether it is ready for downstream processing.
+  negative_examples:
+    - Repair this dataset.
+inputs:
+  required_context:
+    - dataset or dataset reference
+  optional_context: []
+outputs:
+  description: A readiness summary with evidence and unresolved gaps.
+  required_evidence:
+    - tool result or cited evidence
+tool_dependencies:
+  - tool_id: example.dataset_quality_report
+    version_range: '>=0.1.0,<1.0.0'
+    purpose: Produce the structured quality report used by this method.
+    required: true
+    selection_when: Always for this Skill.
+tool_selection:
+  mode: fixed
+  criteria: []
+resources:
+  references: []
+  scripts: []
+  assets: []
+context_policy:
+  progressive_loading: true
+  entrypoint_target_lines: 500
+  max_reference_hops: 1
+failure_policy:
+  missing_required_tool: blocked
+  missing_required_context: request_input
+  tool_error: preserve_and_surface
+capabilities:
+  dynamic_tool_selection: false
+  uses_references: false
+  uses_scripts: false
+  uses_assets: false
+  security_sensitive: false
+  untrusted_content: false
+  multi_step: true

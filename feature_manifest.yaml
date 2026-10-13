@@ -1,0 +1,1198 @@
+manifest_version: '2.0'
+generated_at: '2026-08-25T00:00:00+08:00'
+feature:
+  name: quality_check_and_repair
+  mode: refactor_existing
+  goal: 对清洗后钻孔数据集执行全面质量检查，发现异常并通过自动修复/隔离/重传三条路线处理，最终产出修复后数据集
+  user: 地质数据处理员通过 Agent 对话触发
+  trigger: 数据接入完成后，用户要求检查数据质量或查找逻辑错误时
+  raw_inputs: [清洗后宽表 CSV]
+  final_outputs: [修复后数据集, 质控报告, 修复日志]
+  success_criteria: [所有 11 项质控检测可执行并产出现状报告, 自动修复可正确修正样长/重叠/间隙, 隔离功能可正确拆分数据, 数据操作可追溯(changelog + repair_log)]
+  main_flow: [加载数据集, 数据预处理(标准化深度、计算样长), 11 项质控检测, 检测结果汇总展示, 用户选择处理路线(修复/隔离/重传), 执行处理并保存新版本]
+  exception_scenarios: [数据集不存在, '数据集缺少 key 列(hole_id, from_depth, to_depth)', confirmation_id 过期或已消费, 修复时前置条件不满足(缺少 computed_sample_length 列)]
+  human_decisions: [清洗方案选择(数据接入阶段), 修复方案确认/跳过/自定义修改, 隔离确认, 重传确认]
+  related_features:
+  - {数据接入(上游: 提供 active_dataset_id)}
+  - {数据预处理(共享算子: 'standardize_depth_types, compute_sample_length)'}
+  - {成果交付(下游: 使用修复后数据集)}
+  uncertainties: []
+business_process:
+  name: 钻孔数据质量检查与修复
+  source: [代码扫描 backend/app/ddprocessing/operators/quality_rules.py, 代码扫描 backend/app/ddprocessing/operators/repair.py]
+  steps:
+  - id: BP01
+    name: 加载数据集
+    actor: 系统
+    input: [dataset_id]
+    output: [DataFrame]
+    business_question: 从已注册数据集中读取数据
+    nature: 确定性计算
+    depends_on: []
+  - id: BP02
+    name: 数据预处理
+    actor: 系统
+    input: [原始 DataFrame]
+    output: [预处理后 DataFrame]
+    business_question: 标准化深度列、计算样长、规范化品位
+    nature: 确定性计算
+    depends_on: [BP01]
+  - id: BP03
+    name: 逐项质控检测
+    actor: 系统
+    input: [预处理后数据]
+    output: [各检测项 QualityIssue 列表]
+    business_question: 检查数据是否满足各维度质量要求
+    nature: 确定性计算
+    depends_on: [BP02]
+  - id: BP04
+    name: 汇总检测结果
+    actor: 系统
+    input: [各检测项结果]
+    output: [汇总报告, 分级统计]
+    business_question: 全面了解数据质量状况
+    nature: 确定性计算
+    depends_on: [BP03]
+  - id: BP05
+    name: 展示检测结果给用户
+    actor: Agent
+    input: [质控报告]
+    output: [格式化展示]
+    business_question: 让用户了解数据质量问题
+    nature: 展示
+    depends_on: [BP04]
+  - id: BP06
+    name: 用户选择处理路线
+    actor: 用户
+    input: [质控报告]
+    output: [处理决策]
+    business_question: 用户决定如何处理各问题
+    nature: 专家判断
+    depends_on: [BP05]
+  - id: BP07
+    name: 预览修复方案
+    actor: 系统
+    input: [QC 结果]
+    output: [修复方案预览, confirmation_id]
+    business_question: 展示修复方案供用户确认
+    nature: 确定性计算
+    depends_on: [BP06]
+  - id: BP08
+    name: 执行修复
+    actor: 系统
+    input: [confirmation_id, 可选 skip/override]
+    output: [修复后新版本]
+    business_question: 自动修复低风险问题
+    nature: 文件 IO + 计算
+    depends_on: [BP07]
+  - id: BP09
+    name: 隔离异常行
+    actor: 系统
+    input: [row_ids, confirmation]
+    output: [干净数据集, 隔离数据集]
+    business_question: 将有问题的行移出主线
+    nature: 文件 IO + 计算
+    depends_on: [BP06]
+  - id: BP10
+    name: 重传标记
+    actor: 系统
+    input: [dataset_id]
+    output: [清除 active_dataset]
+    business_question: 严重问题标记重传
+    nature: 业务动作
+    depends_on: [BP06]
+capabilities:
+- id: CAP01
+  name: 数据预处理
+  objective: 标准化深度列类型、计算理论样长、规范化品位值
+  inputs: [原始 DataFrame]
+  outputs: [预处理后 DataFrame]
+  from_steps: [BP02]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 全流程共享
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP02
+  name: 样长偏差检测
+  objective: 检测样长与深度区间计算值不一致的行
+  inputs: [DataFrame]
+  outputs: [QualityIssue 列表]
+  from_steps: [BP03]
+  deterministic: full
+  expert_judgement: [容忍阈值]
+  stateful: false
+  reusable_scope: 所有 QC 场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP03
+  name: 深度连续性检测
+  objective: 检测相邻采样段的深度重叠和间隙
+  inputs: [DataFrame]
+  outputs: [QualityIssue 列表(overlap + gap)]
+  from_steps: [BP03]
+  deterministic: full
+  expert_judgement: [容忍阈值, 分级判定]
+  stateful: false
+  reusable_scope: 所有 QC 场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP04
+  name: 深度逻辑检测
+  objective: 检测起始深度 >= 终止深度的逻辑硬错误
+  inputs: [DataFrame]
+  outputs: [QualityIssue 列表]
+  from_steps: [BP03]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 所有 QC 场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP05
+  name: 岩心超长检测
+  objective: 检测岩矿心长大于样长的情况
+  inputs: [DataFrame]
+  outputs: [QualityIssue 列表]
+  from_steps: [BP03]
+  deterministic: full
+  expert_judgement: [容忍阈值]
+  stateful: false
+  reusable_scope: 所有 QC 场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP06
+  name: 坐标异常检测
+  objective: 检测孔位坐标量级异常、缺失、Z-score 离群
+  inputs: [DataFrame]
+  outputs: [QualityIssue 列表]
+  from_steps: [BP03]
+  deterministic: partial
+  expert_judgement: [Z-score 阈值, 量级比阈值]
+  stateful: false
+  reusable_scope: 所有 QC 场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP07
+  name: 角度异常检测
+  objective: 检测测斜角是否在合理物理范围内
+  inputs: [DataFrame]
+  outputs: [QualityIssue 列表]
+  from_steps: [BP03]
+  deterministic: full
+  expert_judgement: [角度范围配置]
+  stateful: false
+  reusable_scope: 所有 QC 场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP08
+  name: 三表一致性检测
+  objective: 检测采样表、位置表、形态表三表孔长一致性
+  inputs: [DataFrame]
+  outputs: [QualityIssue 列表]
+  from_steps: [BP03]
+  deterministic: partial
+  expert_judgement: [容忍阈值]
+  stateful: false
+  reusable_scope: 所有 QC 场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP09
+  name: 检测结果汇总
+  objective: 对各检测项结果进行分级统计，生成汇总报告
+  inputs: [各检测项结果]
+  outputs: [QualityIssueSummary]
+  from_steps: [BP04]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 通用报告模式
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP10
+  name: 样长修复
+  objective: 修正 sample_length 为 computed_sample_length
+  inputs: [DataFrame, QualityIssue 列表]
+  outputs: [修正后 DataFrame, RepairAction 列表]
+  from_steps: [BP07, BP08]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 自动修复场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP11
+  name: 重叠修复
+  objective: 等分调整微小重叠的边界
+  inputs: [DataFrame, QualityIssue 列表]
+  outputs: [修正后 DataFrame, RepairAction 列表]
+  from_steps: [BP07, BP08]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 自动修复场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP12
+  name: 间隙修复
+  objective: 闭合微小间隙(延伸前段至后段起点)
+  inputs: [DataFrame, QualityIssue 列表]
+  outputs: [修正后 DataFrame, RepairAction 列表]
+  from_steps: [BP07, BP08]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 自动修复场景
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP13
+  name: 数据隔离
+  objective: 按 row_ids 将 DataFrame 拆分为 clean 和 quarantine 两部分
+  inputs: [DataFrame, row_ids]
+  outputs: [clean DataFrame, quarantine DataFrame]
+  from_steps: [BP09]
+  deterministic: full
+  expert_judgement: []
+  stateful: false
+  reusable_scope: 通用数据拆分
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+- id: CAP14
+  name: 预览确认机制
+  objective: 预览操作 -> 生成 confirmation_id -> 消费确认后执行
+  inputs: [预览参数, 确认 ID]
+  outputs: [确认记录]
+  from_steps: [BP07, BP08, BP09]
+  deterministic: full
+  expert_judgement: []
+  stateful: true
+  reusable_scope: 所有写操作的通用安全机制
+  evidence: {status: known, source: code scan}
+  uncertainties: []
+architecture_allocation:
+- capability: CAP01
+  decision: operator
+  rationale: 纯内存计算，单一职责，被多个功能共享
+  elements:
+  - {layer: operator, name: standardize_depth_types}
+  - {layer: operator, name: compute_sample_length}
+  - {layer: operator, name: normalize_au_grade}
+  - {layer: operator, name: fill_missing_au_grade}
+  - {layer: operator, name: align_lithology_upward}
+  hitl: []
+- capability: CAP02
+  decision: operator
+  rationale: 单一职责纯计算，无 IO
+  elements:
+  - {layer: operator, name: detect_sample_length_mismatch}
+  hitl: []
+- capability: CAP03
+  decision: operator
+  rationale: 单一职责纯计算，可合并为统一 delta 接口
+  elements:
+  - {layer: operator, name: calc_adjacent_interval_delta}
+  - {layer: operator, name: detect_depth_overlap_from_delta}
+  - {layer: operator, name: detect_depth_gap_from_delta}
+  hitl: []
+- capability: CAP04
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: detect_invalid_depth_order}
+  hitl: []
+- capability: CAP05
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: detect_core_gt_sample}
+  hitl: []
+- capability: CAP06
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: detect_coord_anomaly}
+  - {layer: operator, name: detect_collar_coordinate_nulls}
+  - {layer: operator, name: detect_collar_coordinate_zscore_outliers}
+  hitl: []
+- capability: CAP07
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: detect_survey_angle_ranges}
+  hitl: []
+- capability: CAP08
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: detect_length_inconsistency}
+  hitl: []
+- capability: CAP09
+  decision: operator
+  rationale: 纯计算，从 Tool 中提取为独立 Operator
+  elements:
+  - {layer: operator, name: summarize_qc_results}
+  hitl: []
+- capability: CAP10
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: fix_sample_length}
+  hitl: []
+- capability: CAP11
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: fix_depth_overlap}
+  hitl: []
+- capability: CAP12
+  decision: operator
+  rationale: 单一职责纯计算
+  elements:
+  - {layer: operator, name: close_depth_gap}
+  hitl: []
+- capability: CAP13
+  decision: operator
+  rationale: 通用数据拆分，合并两套实现为独立 Operator
+  elements:
+  - {layer: operator, name: split_dataframe}
+  hitl: []
+- capability: CAP14
+  decision: tool
+  rationale: 包含文件 IO，属于 Tool 层的安全机制
+  elements:
+  - {layer: tool, name: run_quality_repair}
+  hitl: []
+- capability: CAP02
+  decision: tool
+  rationale: 检测工作包含 IO、多算子编排、结果组装，属完整任务
+  elements:
+  - {layer: tool, name: run_quality_check}
+  - {layer: tool, name: run_single_quality_check}
+  hitl: []
+refactor:
+  source: backend/app/ddprocessing/
+  as_is:
+  - {element: quality_check.py, type: file, responsibility: 11 个独立检测 @tool, io: true}
+  - {element: qc_repair.py, type: file, responsibility: 6 个修复/隔离/重传 @tool, io: true}
+  - {element: quality_rules.py, type: file, responsibility: 14 个质控检测算子}
+  - {element: repair.py, type: file, responsibility: 6 个修复算子}
+  - {element: preprocessing.py, type: file, responsibility: 5 个预处理算子}
+  - {element: detect_depth_overlap, type: function, responsibility: 直接版重叠检测}
+  - {element: detect_depth_gap, type: function, responsibility: 直接版间隙检测}
+  - {element: detect_angle_out_of_range, type: function, responsibility: 旧版角度检测(仅 x_angle)}
+  - {element: split_df_by_user_selection, type: function, responsibility: 隔离拆分(在 repair.py 中)}
+  - {element: split_dataset_by_row_ids, type: function, responsibility: 隔离拆分(在 dataset_repository.py 中)}
+  diagnosis: [quality_check.py 的 11 个 check_* 工具粒度过细, _prep() 在 quality_check.py 和 qc_repair.py 中重复实现, preview_auto_fix_tool 内部重新运行 QC 检测逻辑, 重叠/间隙检测存在两套实现(直接版和 delta 版), 角度检测存在旧版和新版, 隔离拆分存在两套实现, QC 结果汇总统计内联在 Tool 中]
+  mapping:
+  - {as_is: quality_check.py 的 11 个 check_*, layer: tool, action: MERGE, to: quality_check.py 重构为新工具}
+  - {as_is: qc_repair.py 的 6 个工具, layer: tool, action: MERGE, to: run_quality_repair}
+  - {as_is: quality_rules.py 的所有算子, layer: operator, action: KEEP, to: 保留在 quality_rules.py}
+  - {as_is: repair.py 的所有算子, layer: operator, action: KEEP, to: 保留在 repair.py}
+  - {as_is: preprocessing.py, layer: operator, action: REUSE, to: preprocessing}
+  - {as_is: detect_depth_overlap, layer: operator, action: DELETE, to: 被 delta 版替代}
+  - {as_is: detect_depth_gap, layer: operator, action: DELETE, to: 被 delta 版替代}
+  - {as_is: detect_angle_out_of_range, layer: operator, action: DELETE, to: 被 detect_survey_angle_ranges 替代}
+  - {as_is: split_df_by_user_selection, layer: operator, action: MERGE, to: split_dataframe}
+  - {as_is: split_dataset_by_row_ids, layer: operator, action: MERGE, to: split_dataframe}
+  - {as_is: null, layer: operator, action: NEW, to: summarize_qc_results}
+  - {as_is: null, layer: operator, action: NEW, to: split_dataframe}
+  behavior_preservation: 质控检测算法行为不变，仅结构与归属调整
+  tests_disposition: [保留 test_mineralization_scores.py 和 test_merge_intervals.py, 新增 run_quality_check / run_single_quality_check / run_quality_repair 的单元测试]
+operators:
+- name: standardize_depth_types
+  category: Transform
+  capability: 确保所有深度相关列为 float64 类型
+  action: REUSE
+  scope: domain
+  layer_reason: 纯内存数据转换，单一职责，全功能共享
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: df, type: DataFrame, description: 深度列统一为 float64}]'
+  parameters: []
+  validation: [depth 列存在]
+  preconditions: [输入 DataFrame 含 from_depth 等深度列]
+  algorithm: 逐列 astype(float) + to_numeric(errors=coerce) 兜底
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  errors: [列不存在时跳过该列]
+  performance: O(n * c)
+  tests: [正常转换, 非法值转换为 NaN, 缺失列跳过]
+  called_by: [run_quality_check, run_single_quality_check, run_quality_repair]
+  decision: 已有 Operator，保持不动
+- name: compute_sample_length
+  category: Transform
+  capability: 根据深度区间计算理论样长，与记录样长对比并标记偏差
+  action: REUSE
+  scope: domain
+  layer_reason: 纯内存计算，单一职责，全功能共享
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: df, type: DataFrame, description: 新增 computed_sample_length 等列}]'
+  parameters:
+  - name: tolerance_m
+    placement: operator
+    class: default
+    default: 0.01
+    binding: {provider: operator_default, method: default}
+    exposure: {tool_api: optional, skill: none}
+    resolution: {primary: default}
+    reason: 样长偏差容忍阈值
+  validation: [from_depth, to_depth 列存在]
+  preconditions: [深度列已标准化]
+  algorithm: to_depth - from_depth -> abs 偏差 -> 标记 deviation
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  errors: [from_depth/to_depth 含 NaN 时该行标记为 ok]
+  performance: O(n)
+  tests: [正常计算, 偏差>tolerance 标记, 缺失值处理]
+  called_by: [run_quality_check, run_single_quality_check, run_quality_repair]
+  decision: 已有 Operator，保持不动
+- name: normalize_au_grade
+  category: Transform
+  capability: 将 au_grade 列中的特殊格式规范化为数值
+  action: REUSE
+  scope: domain
+  layer_reason: 纯内存数据转换，单一职责
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: df, type: DataFrame, description: 新增 au_grade_numeric, au_below_detection 列}]'
+  parameters: []
+  validation: [au_grade 列存在]
+  algorithm: <0.10 -> 取检出限一半，纯数字字符串 -> float
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: fill_missing_au_grade
+  category: Transform
+  capability: 将 au_grade_numeric 列中无法解析的缺失值填充为指定值
+  action: REUSE
+  scope: domain
+  layer_reason: 纯内存数据填充，单一职责
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: df, type: DataFrame, description: au_grade_numeric 列缺失值填充}]'
+  parameters: []
+  validation: [au_grade_numeric 列存在]
+  algorithm: isna -> fill_value
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: align_lithology_upward
+  category: Transform
+  capability: 将 lithology 列的空值按钻孔分组向上对齐
+  action: REUSE
+  scope: domain
+  layer_reason: 纯内存数据填充，单一职责
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: df, type: DataFrame, description: lithology/lith_lithology 列空值填充}]'
+  parameters: []
+  validation: [hole_id, lithology 列存在]
+  algorithm: groupby(hole_id) -> ffill
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: detect_sample_length_mismatch
+  category: Signal
+  capability: 检测样长与深度区间计算值不一致的行
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算，无 IO
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: issues, type: list, description: QualityIssue 列表}]'
+  parameters:
+  - name: tolerance_m
+    placement: operator
+    class: default
+    default: 0.01
+    binding: {provider: operator_default, method: default}
+    exposure: {tool_api: optional, skill: none}
+    resolution: {primary: default}
+    reason: 数值控制
+  validation: [sample_length_flag 列存在]
+  algorithm: 筛选 sample_length_flag == deviation 的行
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: calc_adjacent_interval_delta
+  category: Transform
+  capability: 统一计算相邻采样段的深度差分
+  action: REUSE
+  scope: domain
+  layer_reason: 纯内存计算，delta 值供 overlap 和 gap 检测复用
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: delta_df, type: DataFrame, description: 含 delta 列的区间差分表}]'
+  parameters: []
+  validation: [hole_id, from_depth, to_depth 列存在]
+  algorithm: groupby(hole_id) -> sort -> pair diff
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: detect_depth_overlap_from_delta
+  category: Signal
+  capability: 从 delta DataFrame 中检测深度重叠
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input: '[{name: delta_df, type: DataFrame, required: true}]'
+  output: '[{name: issues, type: list, description: QualityIssue 列表}]'
+  parameters:
+  - name: tolerance_m
+    placement: operator
+    class: default
+    default: 0.01
+    binding: {provider: operator_default, method: default}
+    exposure: {tool_api: optional, skill: none}
+    resolution: {primary: default}
+    reason: 数值控制
+  validation: [delta 列存在]
+  algorithm: 筛选 delta > 0 -> 分级判定
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: detect_depth_gap_from_delta
+  category: Signal
+  capability: 从 delta DataFrame 中检测深度间隙
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input: '[{name: delta_df, type: DataFrame, required: true}]'
+  output: '[{name: issues, type: list, description: QualityIssue 列表}]'
+  parameters:
+  - name: tolerance_m
+    placement: operator
+    class: default
+    default: 0.01
+    binding: {provider: operator_default, method: default}
+    exposure: {tool_api: optional, skill: none}
+    resolution: {primary: default}
+    reason: 数值控制
+  validation: [delta 列存在]
+  algorithm: 筛选 delta < 0 -> 分级判定
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: detect_invalid_depth_order
+  category: Signal
+  capability: 检测起始深度 >= 终止深度的逻辑硬错误
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: issues, type: list, description: QualityIssue 列表}]'
+  parameters: []
+  validation: [from_depth, to_depth 列存在]
+  algorithm: 筛选 from >= to
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: detect_core_gt_sample
+  category: Signal
+  capability: 检测岩矿心长大于样长的情况
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: issues, type: list, description: QualityIssue 列表}]'
+  parameters:
+  - name: tolerance_m
+    placement: operator
+    class: default
+    default: 0.01
+    binding: {provider: operator_default, method: default}
+    exposure: {tool_api: optional, skill: none}
+    resolution: {primary: default}
+    reason: 数值控制
+  validation: [core_length, sample_length 列存在]
+  algorithm: 筛选 core_length > sample_length + tolerance
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: detect_coord_anomaly
+  category: Signal
+  capability: 检测孔位坐标量级异常
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: issues, type: list, description: QualityIssue 列表}]'
+  parameters: []
+  validation: [hole_id, x, y, z 列存在]
+  algorithm: 按孔去重 -> 中位数对比 -> 比值超 10 或不足 0.1 标记
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: detect_survey_angle_ranges
+  category: Signal
+  capability: 检测测斜角是否在合理物理范围内
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: issues, type: list, description: QualityIssue 列表}]'
+  parameters: []
+  validation: [hole_id, x_angle 列存在]
+  algorithm: 按孔去重 -> 筛选超出范围的角度
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保留增强版，删除旧版 detect_angle_out_of_range
+- name: detect_collar_coordinate_nulls
+  category: Signal
+  capability: 检测孔位坐标 X/Y/Z 缺失
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: issues, type: list, description: QualityIssue 列表}]'
+  parameters: []
+  validation: [hole_id 列存在]
+  algorithm: 按孔去重 -> 检查坐标列缺失
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: detect_collar_coordinate_zscore_outliers
+  category: Signal
+  capability: 检测孔级坐标 Z-score 离群
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: issues, type: list, description: QualityIssue 列表}]'
+  parameters:
+  - name: z_threshold
+    placement: operator
+    class: default
+    default: 3.0
+    binding: {provider: operator_default, method: default}
+    exposure: {tool_api: optional, skill: none}
+    resolution: {primary: default}
+    reason: 数值控制
+  validation: [hole_id, x, y, z 列存在, 至少 3 个孔]
+  algorithm: Z-score > z_threshold
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: detect_length_inconsistency
+  category: Signal
+  capability: 检测采样表、位置表、形态表三表孔长一致性
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input: '[{name: df, type: DataFrame, required: true}]'
+  output: '[{name: issues, type: list, description: QualityIssue 列表}]'
+  parameters:
+  - name: tolerance_m
+    placement: operator
+    class: default
+    default: 0.05
+    binding: {provider: operator_default, method: default}
+    exposure: {tool_api: optional, skill: none}
+    resolution: {primary: default}
+    reason: 数值控制，三表容忍度略高于样长容忍度
+  validation: [from_depth, to_depth 列存在]
+  algorithm: 按孔聚合 D1/D2/D3 -> 两两比较差异
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_check, run_single_quality_check]
+  decision: 已有 Operator，保持不动
+- name: summarize_qc_results
+  category: Math
+  capability: 对各检测项结果进行分级统计，生成汇总报告
+  action: NEW
+  scope: generic
+  layer_reason: 纯计算逻辑，从 Tool 中提取为独立 Operator
+  input: '[{name: results, type: dict, description: 各检测项结果}]'
+  output: '[{name: summary, type: QualityIssueSummary}]'
+  parameters: []
+  validation: [results 非空]
+  algorithm: 遍历所有 QualityIssue -> 按 level 计数
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  errors: [空结果 -> 返回全零 summary]
+  performance: O(n)
+  tests: [正常汇总, 空结果, 单级异常]
+  called_by: [run_quality_check]
+  decision: 分级统计是纯计算且通用，不应内联在 Tool 中
+  capabilities: [CAP09]
+- name: fix_sample_length
+  category: Transform
+  capability: 修正 sample_length 为 computed_sample_length
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算，无 IO
+  input: '[{name: df, type: DataFrame, required: true}, {name: issues, type: list, required: true}]'
+  output: '[{name: result_df, type: DataFrame, description: 修复后 DataFrame}, {name: actions, type: list, description: RepairAction 列表}]'
+  parameters: []
+  validation: [computed_sample_length 列存在]
+  algorithm: 定位行 -> 替换 sample_length -> 标记 flag
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_repair]
+  decision: 已有 Operator，保持不动
+- name: fix_depth_overlap
+  category: Transform
+  capability: 等分调整微小重叠的边界
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input: '[{name: df, type: DataFrame, required: true}, {name: issues, type: list, required: true}]'
+  output: '[{name: result_df, type: DataFrame}, {name: actions, type: list}]'
+  parameters: []
+  validation: [hole_id, from_depth, to_depth 列存在]
+  algorithm: 重叠中点作为新边界，各退一半
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_repair]
+  decision: 已有 Operator，保持不动
+- name: close_depth_gap
+  category: Transform
+  capability: 闭合微小间隙(延伸前段至后段起点)
+  action: REUSE
+  scope: domain
+  layer_reason: 单一职责纯计算
+  input: '[{name: df, type: DataFrame, required: true}, {name: issues, type: list, required: true}]'
+  output: '[{name: result_df, type: DataFrame}, {name: actions, type: list}]'
+  parameters: []
+  validation: [hole_id, from_depth, to_depth 列存在]
+  algorithm: 上段 to_depth 延伸至下段 from_depth
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_repair]
+  decision: 已有 Operator，保持不动
+- name: patch_dataframe
+  category: Transform
+  capability: 对 DataFrame 执行指定的修复动作列表
+  action: REUSE
+  scope: domain
+  layer_reason: 按 RepairAction 列表批量应用修复
+  input: '[{name: df, type: DataFrame, required: true}, {name: patch_actions, type: list, required: true}]'
+  output: '[{name: result_df, type: DataFrame, description: 修复后 DataFrame}]'
+  parameters: []
+  validation: [patch_actions 非空]
+  algorithm: 按 action_type 路由到对应修复逻辑
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_repair]
+  decision: 已有 Operator，保持不动
+- name: generate_repair_diff
+  category: Text
+  capability: 生成人类可读的修复摘要文本
+  action: REUSE
+  scope: domain
+  layer_reason: 纯文本格式化，单一职责
+  input: '[{name: before, type: DataFrame}, {name: after, type: DataFrame}, {name: actions, type: list}]'
+  output: '[{name: diff_text, type: str}]'
+  parameters: []
+  algorithm: 遍历 RepairAction -> 格式化 before/after
+  side_effects: none
+  deterministic: true
+  called_by: [run_quality_repair]
+  decision: 已有 Operator，保持不动
+- name: split_dataframe
+  category: Transform
+  capability: 按 row_ids 将 DataFrame 拆分为 clean 和 quarantine 两部分
+  action: MERGE
+  scope: generic
+  layer_reason: 通用数据拆分，合并两套实现为独立 Operator
+  input: '[{name: df, type: DataFrame, required: true}, {name: row_ids, type: list, required: true}]'
+  output: '[{name: clean_df, type: DataFrame, description: 干净数据}, {name: quarantine_df, type: DataFrame, description: 隔离数据}]'
+  parameters: []
+  validation: [row_id 列存在, row_ids 非空]
+  algorithm: isin -> ~mask 和 mask 拆分
+  dependencies: [pandas]
+  side_effects: none
+  deterministic: true
+  errors: [row_id 列缺失 -> ValueError]
+  called_by: [run_quality_repair]
+  decision: 合并两套隔离实现，统一接口
+tools:
+- name: run_quality_check
+  purpose: 对数据集执行全部 11 项质控检测，输出分级汇总报告
+  action: NEW
+  inputs: '[{name: dataset_id, type: str, source: state.active_dataset_id, derived: true}]'
+  parameters:
+  - name: dataset_id
+    placement: tool
+    class: derived
+    binding: {provider: tool_internal, method: derive_and_validate, source: runtime.state.active_dataset_id}
+    exposure: {tool_api: none, skill: none}
+    resolution: {primary: derived}
+    reason: 数据集 ID 由上游工具写入 state
+  outputs: '[{name: summary, type: QualityIssueSummary}, {name: issues, type: list, description: 全部异常列表}, {name: report_id, type: str, description: 质控报告 ID}]'
+  modules:
+  - {name: load_dataset, role: input_adapter, operator: null, io: true}
+  - {name: standardize_depth_types, role: processing, operator: standardize_depth_types}
+  - {name: compute_sample_length, role: processing, operator: compute_sample_length}
+  - {name: calc_adjacent_interval_delta, role: processing, operator: calc_adjacent_interval_delta}
+  - {name: detect_sample_length_mismatch, role: processing, operator: detect_sample_length_mismatch}
+  - {name: detect_depth_overlap_from_delta, role: processing, operator: detect_depth_overlap_from_delta}
+  - {name: detect_depth_gap_from_delta, role: processing, operator: detect_depth_gap_from_delta}
+  - {name: detect_invalid_depth_order, role: processing, operator: detect_invalid_depth_order}
+  - {name: detect_core_gt_sample, role: processing, operator: detect_core_gt_sample}
+  - {name: detect_coord_anomaly, role: processing, operator: detect_coord_anomaly}
+  - {name: detect_survey_angle_ranges, role: processing, operator: detect_survey_angle_ranges}
+  - {name: detect_length_inconsistency, role: processing, operator: detect_length_inconsistency}
+  - {name: detect_collar_coordinate_nulls, role: processing, operator: detect_collar_coordinate_nulls}
+  - {name: detect_collar_coordinate_zscore_outliers, role: processing, operator: detect_collar_coordinate_zscore_outliers}
+  - {name: summarize_qc_results, role: processing, operator: summarize_qc_results}
+  - {name: save_quality_report, role: output, operator: null, io: true}
+  - {name: format_report, role: assembly, operator: null}
+  operators: [standardize_depth_types, compute_sample_length, calc_adjacent_interval_delta, detect_sample_length_mismatch, detect_depth_overlap_from_delta, detect_depth_gap_from_delta, detect_invalid_depth_order, detect_core_gt_sample, detect_coord_anomaly,
+    detect_survey_angle_ranges, detect_length_inconsistency, detect_collar_coordinate_nulls, detect_collar_coordinate_zscore_outliers, summarize_qc_results]
+  parameter_mapping: {}
+  io: 读 CSV(Input Adapter)，写质控报告 JSON(Output)
+  state: 无跨调用状态
+  validation: [dataset_id 对应的数据集存在, 必填列存在]
+  error_handling: {load_dataset: 报错提示数据集不存在, detect_*: 单个检测失败时跳过该项，继续执行其他检测}
+  result_qc: [QualityIssueSummary 分级计数验证]
+  side_effects: [写 results/quality_*.json]
+  called_by: [quality-check]
+  test_cases: [正常数据集全面检测, 空数据集, 单列缺失, 单个检测项异常]
+  decision: 合并 11 个独立 check_* 工具为 1 个全面质控 Tool
+  capabilities: [CAP02]
+- name: run_single_quality_check
+  purpose: 按规则 ID 选择性执行单项或多项质控检测
+  action: NEW
+  inputs: '[{name: dataset_id, type: str, source: state.active_dataset_id, derived: true}, {name: rule_ids, type: list, required: true}]'
+  parameters:
+  - name: dataset_id
+    placement: tool
+    class: derived
+    binding: {provider: tool_internal, method: derive_and_validate, source: runtime.state.active_dataset_id}
+    exposure: {tool_api: none, skill: none}
+    resolution: {primary: derived}
+    reason: 数据集 ID 由上游工具写入 state
+  - name: rule_ids
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: required, skill: auto}
+    resolution: {primary: user}
+    reason: 用户指定检测规则
+  - name: tolerance_m
+    placement: tool
+    class: default
+    default: 0.01
+    binding: {provider: operator_default, method: default}
+    exposure: {tool_api: optional, skill: none}
+    resolution: {primary: default}
+    reason: 所有检测算子使用统一容忍阈值
+  outputs: '[{name: issues, type: list, description: QualityIssue 列表}]'
+  modules:
+  - {name: load_dataset, role: input_adapter, operator: null, io: true}
+  - {name: preprocess, role: processing, operator: standardize_depth_types + compute_sample_length}
+  - {name: route_to_detector, role: processing, operator: null, description: 按 rule_ids 路由到对应检测算子}
+  operators: [standardize_depth_types, compute_sample_length, calc_adjacent_interval_delta, detect_sample_length_mismatch, detect_depth_overlap_from_delta, detect_depth_gap_from_delta, detect_invalid_depth_order, detect_core_gt_sample, detect_coord_anomaly,
+    detect_survey_angle_ranges, detect_length_inconsistency, detect_collar_coordinate_nulls, detect_collar_coordinate_zscore_outliers]
+  parameter_mapping: tolerance_m -> detect_sample_length_mismatch.tolerance_m tolerance_m -> detect_depth_overlap_from_delta.tolerance_m tolerance_m -> detect_depth_gap_from_delta.tolerance_m tolerance_m -> detect_core_gt_sample.tolerance_m tolerance_m
+    -> detect_length_inconsistency.tolerance_m
+  io: 读 CSV(Input Adapter)
+  state: 无跨调用状态
+  validation: [rule_ids 合法, 对应的检测算子存在]
+  error_handling: {unknown rule_id: 报错提示可用规则列表}
+  result_qc: []
+  side_effects: none
+  called_by: [quality-check]
+  test_cases: [单项检测, 多项检测, 未知 rule_id]
+  decision: 按规则 ID 路由，取代 11 个独立工具
+  capabilities: [CAP02]
+- name: run_quality_repair
+  purpose: '管理三条修复路线: 自动修复(预览->确认)、隔离异常行、标记重传'
+  action: NEW
+  inputs:
+  - {name: dataset_id, type: str, source: state.active_dataset_id, derived: true}
+  - {name: action, type: str, required: true, description: patch / quarantine / reupload}
+  - {name: confirmation_id, type: str, default: '', description: patch 或 quarantine 第二次调用时传入}
+  - name: row_ids
+    type: list
+    default: []
+    description: quarantine 时传入
+  - name: skip_issue_ids
+    type: list
+    default: []
+    description: patch 确认时传入，跳过指定修复项
+  - name: override_fixes
+    type: list
+    default: []
+    description: patch 确认时传入，自定义修复方案
+  - {name: reason, type: str, default: '', description: reupload 时传入}
+  parameters:
+  - name: dataset_id
+    placement: tool
+    class: derived
+    binding: {provider: tool_internal, method: derive_and_validate, source: runtime.state.active_dataset_id}
+    exposure: {tool_api: none, skill: none}
+    resolution: {primary: derived}
+    reason: 数据集 ID 由上游写入 state
+  - name: action
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: required, skill: user}
+    resolution: {primary: user}
+    reason: 用户选择处理路线
+  - name: confirmation_id
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: required, skill: none}
+    resolution: {primary: user}
+    reason: patch/quarantine 第二次调用时传入
+  - name: row_ids
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: required, skill: user}
+    resolution: {primary: user}
+    reason: quarantine 时用户指定隔离行
+  - name: skip_issue_ids
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: optional, skill: auto}
+    resolution: {primary: user}
+    reason: 用户跳过不认可的修复项
+  - name: override_fixes
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: optional, skill: auto}
+    resolution: {primary: user}
+    reason: 用户自定义修复方案
+  - name: reason
+    placement: tool
+    class: user
+    binding: {provider: tool_api, method: explicit}
+    exposure: {tool_api: optional, skill: auto}
+    resolution: {primary: user}
+    reason: reupload 时说明原因
+  outputs:
+  - {name: status, type: str, description: preview / applied / quarantined / reupload_pending}
+  - {name: preview, type: dict, description: patch 首次调用时返回修复方案预览}
+  - {name: new_version, type: int, description: patch/quarantine 执行后新版本号}
+  modules:
+  - {name: resolve_dataset, role: input_adapter, operator: null, io: false}
+  - {name: load_dataset, role: input_adapter, operator: null, io: true}
+  - {name: route_action, role: validation, operator: null, description: 按 action 路由到处理分支}
+  - {name: preview_fix, role: processing, operator: fix_sample_length + fix_depth_overlap + close_depth_gap + generate_repair_diff, condition: action == patch 且第一次调用}
+  - {name: apply_fix, role: processing, operator: patch_dataframe + save_dataset_snapshot + save_repair_log, condition: action == patch 且传入 confirmation_id}
+  - {name: quarantine, role: processing, operator: split_dataframe + save_dataset_snapshot + register_dataset, condition: action == quarantine}
+  - {name: reupload, role: processing, operator: null, condition: action == reupload}
+  - {name: save_confirmation, role: output, operator: null, io: true, condition: patch 首次或 quarantine 首次}
+  - {name: consume_confirmation, role: validation, operator: null, io: true, condition: patch 第二次或 quarantine 第二次}
+  operators: [fix_sample_length, fix_depth_overlap, close_depth_gap, generate_repair_diff, patch_dataframe, split_dataframe]
+  parameter_mapping: skip_issue_ids -> 从 patch_actions 中过滤掉指定项 override_fixes -> 替换 patch_actions 中对应项
+  io: 读 CSV(Input Adapter)，写 CSV 快照/repair_log/confirmation JSON(Output)
+  state: confirmation_id 跨调用持久化(文件存储，1 小时 TTL)
+  validation: [action 合法, patch 第二次调用时 confirmation_id 非空, quarantine 时 row_ids 非空]
+  error_handling: {confirmation_id 过期/已消费: 报错提示重新预览, row_ids 不匹配: 报错提示无匹配行, skip/override 参数冲突: 以 override 为准}
+  result_qc: [修复后版本号正确递增, 日志完整]
+  side_effects: [写 CSV 快照, 写 repair_log JSON, 写 confirmation JSON]
+  called_by: [quality-check]
+  test_cases: [patch 预览->确认, patch 跳过部分, patch 自定义修复, quarantine 预览->确认, reupload]
+  decision: 合并 6 个独立修复工具为 1 个 Tool
+  capabilities: [CAP02]
+skills:
+- name: quality-check
+  purpose: 对清洗后数据集执行全面质量检查，发现异常并通过自动修复/隔离/重传三条路线处理
+  action: NEW
+  trigger: 用户完成数据接入后要求检查数据质量或查找逻辑错误
+  preconditions: [数据集已注册且 active_dataset_id 在 state 中可用]
+  inputs: [active_dataset_id(从 state 读取)]
+  tools:
+  - {name: run_quality_check, action: NEW}
+  - {name: run_single_quality_check, action: NEW}
+  - {name: run_quality_repair, action: NEW}
+  workflow: "用户上传/清洗后数据就绪\n  ↓\nrun_quality_check(dataset_id)  全面检测 11 项\n  ↓\n展示 QC 报告(分级汇总 + 详细异常列表)\n  ↓\n用户选择处理方式\n  ├── 自动修复 -> run_quality_repair(action=patch)\n  │   ├── 第一次调用: 展示修复方案预览(before/after)\n  │   │   <- HITL: 用户确认/跳过/自定义修改\n\
+    \  │   │   ├── 全部确认 -> run_quality_repair(action=patch, confirmation_id=...)\n  │   │   ├── 跳过某几项 -> run_quality_repair(action=patch, confirmation_id=..., skip_issue_ids=...)\n  │   │   └── 自定义修改 -> run_quality_repair(action=patch, confirmation_id=...,\
+    \ override_fixes=...)\n  │   └── 执行完成 -> 新版本数据集 v+1\n  │\n  ├── 隔离异常行 -> run_quality_repair(action=quarantine)\n  │   ├── 用户指定 row_ids\n  │   └── 执行 -> 干净数据集 + 隔离数据集\n  │\n  ├── 标记重传 -> run_quality_repair(action=reupload)\n  │   └── 清除 active_dataset_id，引导重新上传\n\
+    \  │\n  └── 跳过继续 -> 不做修复，直接进入后续流程\n"
+  branches:
+  - {condition: 用户选择自动修复, path: patch 预览 -> 确认/跳过/自定义 -> 执行}
+  - {condition: 用户选择隔离, path: 指定 row_ids -> 确认 -> 拆分数据集}
+  - {condition: 用户选择重传, path: 确认 -> 清除 active_dataset_id}
+  - {condition: 用户跳过修复, path: 直接进入后续流程}
+  parameter_strategy:
+    tolerance_m: {resolution: default, rule: 默认 0.01m}
+    action: {resolution: user, rule: 用户选择处理路线}
+    skip_issue_ids: {resolution: user, rule: 用户指定跳过哪些修复项}
+    override_fixes: {resolution: user, rule: 用户指定自定义修复方案}
+  hitl:
+  - {condition: patch 预览后, ask: 展示修复方案 before/after 列表，用户选择确认/跳过/自定义修改, default: 等待用户确认，不自动执行}
+  - {condition: quarantine 预览后, ask: 展示待隔离行清单，用户确认, default: 等待用户确认，不自动执行}
+  - {condition: reupload 前, ask: 确认是否需要重传, default: 等待用户确认，不自动执行}
+  retry: {run_quality_check: 单个检测失败时跳过该项，不重试, run_quality_repair: 修复失败 -> 提示用户，不自动重试}
+  validation: [修复后数据集版本号正确递增, 日志完整(changelog + repair_log)]
+  outputs: [修复后数据集, 质控报告, 修复日志]
+  references: [references/quality_rules_detail.md, references/repair_algorithm.md]
+  decision: 质控修复含多条路线和人工确认节点，属于流程编排层
+  capabilities: [CAP02, CAP03, CAP04, CAP05, CAP06, CAP07, CAP08, CAP09, CAP10, CAP11, CAP12]
+parameter_flow:
+- name: dataset_id
+  owner: tool.run_quality_check
+  class: derived
+  binding: {provider: tool_internal, method: derive_and_validate}
+  exposure: {tool_api: none, skill: none}
+  resolution: {primary: derived}
+- name: dataset_id
+  owner: tool.run_single_quality_check
+  class: derived
+  binding: {provider: tool_internal, method: derive_and_validate}
+  exposure: {tool_api: none, skill: none}
+  resolution: {primary: derived}
+- name: rule_ids
+  owner: tool.run_single_quality_check
+  class: user
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: required, skill: auto}
+  resolution: {primary: user}
+- name: tolerance_m
+  owner: tool.run_single_quality_check
+  class: default
+  binding: {provider: operator_default, method: default}
+  exposure: {tool_api: optional, skill: none}
+  resolution: {primary: default}
+- name: action
+  owner: tool.run_quality_repair
+  class: user
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: required, skill: user}
+  resolution: {primary: user}
+- name: confirmation_id
+  owner: tool.run_quality_repair
+  class: user
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: required, skill: none}
+  resolution: {primary: user}
+- name: row_ids
+  owner: tool.run_quality_repair
+  class: user
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: required, skill: user}
+  resolution: {primary: user}
+- name: skip_issue_ids
+  owner: tool.run_quality_repair
+  class: user
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: optional, skill: auto}
+  resolution: {primary: user}
+- name: override_fixes
+  owner: tool.run_quality_repair
+  class: user
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: optional, skill: auto}
+  resolution: {primary: user}
+- name: reason
+  owner: tool.run_quality_repair
+  class: user
+  binding: {provider: tool_api, method: explicit}
+  exposure: {tool_api: optional, skill: auto}
+  resolution: {primary: user}
+decisions:
+- {id: ADR01, question: 质量检查工具是否应合并为 1 个而非 2 个？, decision: 否，拆为 2 个, reason: 全面质控和单项质控职责不同, confirmed_by: HITL#2b-T01}
+- {id: ADR02, question: 修复工具的 action 参数应为 3 个还是 4 个值？, decision: '3 个: patch / quarantine / reupload', reason: patch 内部处理预览和确认两个阶段，用 confirmation_id 区分, confirmed_by: HITL#2b-T03}
+- {id: ADR03, question: patch 预览是否应重新运行 QC 检测？, decision: 否，直接使用已有 QC 结果, reason: QC 检测结果在前一步已存在，减少重复计算, confirmed_by: HITL#2b-T03}
+- {id: ADR04, question: 重叠/间隙检测是否应合并为 delta 统一接口？, decision: 是，MERGE 到 delta 版, reason: 两套实现功能等价, confirmed_by: HITL#2a-O02}
+- {id: ADR05, question: 隔离拆分是否应提取为独立 Operator？, decision: 是，NEW split_dataframe, reason: 两套隔离实现功能相同, confirmed_by: HITL#2a-O05}
+- {id: ADR06, question: 数据接入功能是否应纳入本次重构？, decision: 否，跳过, reason: 数据接入当前代码为 Mock 实现，需全新设计, confirmed_by: HITL#1-R06}
+development_tasks:
+- id: D01
+  layer: operator
+  task: 新建 summarize_qc_results Operator
+  depends_on: []
+  status: todo
+- id: D02
+  layer: operator
+  task: 合并 split_dataframe Operator
+  depends_on: []
+  status: todo
+- id: D03
+  layer: operator
+  task: 删除 detect_depth_overlap 直接版实现
+  depends_on: []
+  status: todo
+- id: D04
+  layer: operator
+  task: 删除 detect_depth_gap 直接版实现
+  depends_on: []
+  status: todo
+- id: D05
+  layer: operator
+  task: 删除 detect_angle_out_of_range 旧版实现
+  depends_on: []
+  status: todo
+- id: D06
+  layer: tool
+  task: 实现 run_quality_check Tool(全面质控)
+  depends_on: [D01]
+  status: todo
+- id: D07
+  layer: tool
+  task: 实现 run_single_quality_check Tool(单项质控)
+  depends_on: [D03, D04, D05]
+  status: todo
+- id: D08
+  layer: tool
+  task: 实现 run_quality_repair Tool(修复管理)
+  depends_on: [D02]
+  status: todo
+- id: D09
+  layer: test
+  task: 为 run_quality_check 编写单元测试
+  depends_on: [D06]
+  status: todo
+- id: D10
+  layer: test
+  task: 为 run_single_quality_check 编写单元测试
+  depends_on: [D07]
+  status: todo
+- id: D11
+  layer: test
+  task: 为 run_quality_repair 编写单元测试
+  depends_on: [D08]
+  status: todo
+- id: D12
+  layer: test
+  task: 为 summarize_qc_results 和 split_dataframe 编写单元测试
+  depends_on: [D01, D02]
+  status: todo
+- id: D13
+  layer: skill
+  task: 重写 quality-check/SKILL.md(按新接口)
+  depends_on: [D06, D07, D08]
+  status: todo
+- id: D14
+  layer: registry
+  task: 更新 Manifest 注册表
+  depends_on: [D06, D07, D08, D09, D10, D11, D12, D13]
+  status: todo

@@ -1,0 +1,23 @@
+schema_version: '1.2'
+tool_id: billing.subscription.cancel
+version: 2.1.0
+visibility: public
+scope: domain
+domain: billing
+lifecycle: stable
+risk_tier: high
+owner: team-billing
+approval:
+  status: approved
+  approved_by: team-billing-lead
+  approved_at: '2026-06-01T09:00:00Z'
+exposure:
+  agent_direct: false
+  skill_allowed: true
+  workflow_allowed: true
+  api_allowed: true
+  ui_action_allowed: true
+replaced_by: null
+deprecated_since: null
+metadata:
+  example_only: true
