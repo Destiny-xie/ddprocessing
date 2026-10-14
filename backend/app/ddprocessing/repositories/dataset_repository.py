@@ -1,10 +1,18 @@
 """
 数据集访问仓储
 
-负责合并宽表的加载、按钻孔筛选和不可变版本管理。
+负责合并宽表加载、按钻孔筛选、不可变根级版本管理，以及表级不可变 revision 管理。
 以本地 CSV 文件为存储后端。
+
+表级 revision 约定（地质术语规范化等单表写入使用）：
+- 权威文件位于 datasets/{dataset_id}/tables/{table_name}/r{revision}.csv
+- revision 指针位于 datasets/{dataset_id}/tables/{table_name}_revisions.json
+- 指针记录 latest_revision、每版 path/sha256/columns/reason/created_at
+- 写入采用临时文件 + 原子替换；指针在 CSV 写入成功后才更新
+- load_table_revision(dataset_id, table_name, revision=None) 统一解析 latest
 """
 
+import hashlib
 import json
 import pathlib
 import re as _re
@@ -314,3 +322,203 @@ def split_dataset_by_row_ids(dataset_id: str, row_ids: list[str], reason: str) -
         "clean_dataset_ref": clean_ref,
         "quarantine_dataset_ref": q_ref,
     }
+
+
+# ── 表级不可变 revision（地质术语规范化等单表写入）──────────────────────────
+
+
+def _table_base(dataset_id: str, table_name: str) -> pathlib.Path:
+    """返回数据集表目录基础路径：datasets/{dataset_id}/tables。"""
+    return _DATASETS_DIR / _safe_dataset_name(dataset_id) / "tables"
+
+
+def _revision_pointer_path(dataset_id: str, table_name: str) -> pathlib.Path:
+    return _table_base(dataset_id, table_name) / f"{table_name}_revisions.json"
+
+
+def _file_sha256(path: pathlib.Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _atomic_write_text(path: pathlib.Path, text: str) -> None:
+    """临时文件 + 原子替换。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+
+
+def _load_revision_pointer(dataset_id: str, table_name: str) -> dict:
+    """读取表 revision 指针；不存在返回空 dict（此时可尝试惰性初始化 r1）。"""
+    ptr_path = _revision_pointer_path(dataset_id, table_name)
+    if not ptr_path.exists():
+        return {}
+    try:
+        return json.loads(ptr_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        raise FileNotFoundError(f"{table_name} 表 revision 指针损坏: {ptr_path}")
+
+
+def load_table_revision(
+    dataset_id: str,
+    table_name: str,
+    revision: int | None = None,
+) -> tuple[pd.DataFrame, dict]:
+    """加载指定表的指定 revision（默认 latest）。
+
+    返回 (DataFrame, revision_info)。revision_info 为指针中该版本的元数据
+    （path/sha256/columns/reason/created_at 等）。
+
+    - revision=None → 读取 latest；
+    - revision 指定 → 读取该版本，缺失时报错；
+    - 指针不存在时尝试惰性初始化 r1（把平铺兼容 CSV 复制为权威 r1）；
+    - 表/文件不存在 → FileNotFoundError（调用方应 fail closed，不回退 fixture）。
+    """
+    ptr = _load_revision_pointer(dataset_id, table_name)
+
+    if not ptr:
+        # 惰性初始化 r1：平铺兼容 CSV → tables/{table_name}/r1.csv + 指针
+        ptr = _lazy_init_r1(dataset_id, table_name)
+
+    if revision is None:
+        latest = ptr.get("latest_revision")
+        if not latest:
+            raise FileNotFoundError(f"{table_name} 表无可用 revision")
+        revision = int(latest)
+
+    revision = int(revision)
+    rev_info = dict(ptr.get("revisions", {}).get(str(revision)))
+    if not rev_info:
+        raise FileNotFoundError(f"{table_name} 表 revision {revision} 不存在")
+    rev_info["revision"] = revision
+    rel_path = str(rev_info["path"])
+    rev_path = (_table_base(dataset_id, table_name) / rel_path).resolve()
+    if not rev_path.exists():
+        raise FileNotFoundError(f"{table_name} 表 revision {revision} 文件缺失: {rev_path}")
+    return pd.read_csv(rev_path, dtype=str), rev_info
+
+
+def _lazy_init_r1(dataset_id: str, table_name: str) -> dict:
+    """指针缺失时，将平铺兼容 CSV 复制为权威 r1 并创建指针。"""
+    base = _table_base(dataset_id, table_name)
+    flat_path = base / f"{table_name}.csv"
+    if not flat_path.exists():
+        raise FileNotFoundError(f"{table_name} 表不存在（无平铺 CSV 可初始化为 r1）: {flat_path}")
+    rev_dir = base / table_name
+    rev_dir.mkdir(parents=True, exist_ok=True)
+    r1_path = rev_dir / "r1.csv"
+    # 先复制到临时文件再原子替换，避免半写入
+    import shutil
+
+    tmp = rev_dir / "r1.csv.tmp"
+    shutil.copy2(flat_path, tmp)
+    tmp.replace(r1_path)
+
+    df = pd.read_csv(r1_path, dtype=str)
+    ptr = {
+        "schema_version": 1,
+        "dataset_id": dataset_id,
+        "table_name": table_name,
+        "latest_revision": 1,
+        "revisions": {
+            "1": {
+                "path": f"{table_name}/r1.csv",
+                "parent_revision": None,
+                "sha256": _file_sha256(r1_path),
+                "row_count": len(df),
+                "columns": list(df.columns),
+                "reason": "data_ingestion",
+                "created_at": datetime.now(UTC).isoformat(),
+            }
+        },
+    }
+    _atomic_write_text(_revision_pointer_path(dataset_id, table_name), json.dumps(ptr, ensure_ascii=False, indent=2))
+    return ptr
+
+
+def save_table_revision(
+    dataset_id: str,
+    table_name: str,
+    df: pd.DataFrame,
+    expected_revision: int,
+    reason: str,
+    review_id: str | None = None,
+    confirmation_id: str | None = None,
+) -> dict:
+    """原子写入表的新 revision，返回 revision_info。
+
+    - expected_revision=0：指针不存在时，直接用 ``df`` 初始化 r1（数据接入场景）；
+    - expected_revision=N>0：必须等于当前 latest，否则抛 ValueError（并发冲突）；
+    - CSV 写入临时文件后原子替换为 r{N+1}.csv，先写 CSV 再更新指针；
+    - 指针同样原子替换；
+    - 写入后回读并校验文件存在、row_count、sha256，返回新 revision_info。
+    """
+    ptr = _load_revision_pointer(dataset_id, table_name)
+
+    if int(expected_revision) == 0:
+        if ptr:
+            raise ValueError(f"{table_name} 表 revision 指针已存在，无法以 expected_revision=0 初始化 r1")
+        rev_dir = _table_base(dataset_id, table_name) / table_name
+        rev_dir.mkdir(parents=True, exist_ok=True)
+        r1_path = rev_dir / "r1.csv"
+        tmp_path = rev_dir / "r1.csv.tmp"
+        df.to_csv(tmp_path, index=False, encoding="utf-8-sig")
+        tmp_path.replace(r1_path)
+        written = pd.read_csv(r1_path, dtype=str)
+        rev_info = {
+            "revision": 1,
+            "path": f"{table_name}/r1.csv",
+            "parent_revision": None,
+            "sha256": _file_sha256(r1_path),
+            "row_count": len(written),
+            "columns": list(written.columns),
+            "reason": reason,
+            "review_id": review_id,
+            "confirmation_id": confirmation_id,
+            "created_at": datetime.now(UTC).isoformat(),
+        }
+        ptr = {
+            "schema_version": 1,
+            "dataset_id": dataset_id,
+            "table_name": table_name,
+            "latest_revision": 1,
+            "revisions": {"1": rev_info},
+        }
+        _atomic_write_text(_revision_pointer_path(dataset_id, table_name), json.dumps(ptr, ensure_ascii=False, indent=2))
+        return rev_info
+
+    if not ptr:
+        ptr = _lazy_init_r1(dataset_id, table_name)
+    current_latest = int(ptr.get("latest_revision", 0))
+    if int(expected_revision) != current_latest:
+        raise ValueError(f"{table_name} 表 revision 冲突: 期望 {expected_revision}，当前 latest 为 {current_latest}；请重新 preview")
+
+    new_revision = current_latest + 1
+    rev_dir = _table_base(dataset_id, table_name) / table_name
+    rev_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = rev_dir / f"r{new_revision}.csv"
+    tmp_path = rev_dir / f"r{new_revision}.csv.tmp"
+    df.to_csv(tmp_path, index=False, encoding="utf-8-sig")
+    tmp_path.replace(csv_path)
+
+    # 写入后回读校验
+    written = pd.read_csv(csv_path, dtype=str)
+    rev_info = {
+        "revision": new_revision,
+        "path": f"{table_name}/r{new_revision}.csv",
+        "parent_revision": current_latest,
+        "sha256": _file_sha256(csv_path),
+        "row_count": len(written),
+        "columns": list(written.columns),
+        "reason": reason,
+        "review_id": review_id,
+        "confirmation_id": confirmation_id,
+        "created_at": datetime.now(UTC).isoformat(),
+    }
+
+    # 更新指针（原子）
+    ptr["latest_revision"] = new_revision
+    ptr.setdefault("revisions", {})[str(new_revision)] = rev_info
+    _atomic_write_text(_revision_pointer_path(dataset_id, table_name), json.dumps(ptr, ensure_ascii=False, indent=2))
+
+    return rev_info

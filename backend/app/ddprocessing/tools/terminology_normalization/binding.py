@@ -1,4 +1,10 @@
-"""LangChain binding for preview-and-confirm terminology normalization."""
+"""LangChain binding for preview-and-confirm terminology normalization.
+
+该 Tool 绑定 geology_interval 表的表级 revision（不再是根数据集版本）：
+- preview 读取 geology_interval 的 latest revision（经 load_table_revision）
+- apply 校验 confirmation + latest==source_revision 后，原子写入新表 revision
+- 不再调用 save_dataset_snapshot()，不更新 active_dataset_version，不生成根级 vN.csv
+"""
 
 from __future__ import annotations
 
@@ -18,7 +24,10 @@ from app.ddprocessing.repositories.confirmation_repository import (
     load_confirmation,
     save_confirmation,
 )
-from app.ddprocessing.repositories.dataset_repository import load_dataset, save_dataset_snapshot
+from app.ddprocessing.repositories.dataset_repository import (
+    load_table_revision,
+    save_table_revision,
+)
 from app.ddprocessing.repositories.lexicon_repository import load_lexicon
 from app.ddprocessing.repositories.terminology_review_repository import (
     load_terminology_review,
@@ -34,6 +43,7 @@ from .core import apply_review_columns, build_terminology_review, current_source
 _DOMAINS = ("lithology", "alteration", "mineral", "structure")
 _VALID_ACTIONS = {"preview", "apply"}
 _CONFIRMATION_ACTION = "run_terminology_normalization_apply"
+_TABLE = "geology_interval"
 
 
 def _message(content: dict | str, tool_call_id: str, **state_updates) -> Command:
@@ -63,13 +73,13 @@ def run_terminology_normalization(
     runtime: Runtime = None,
     tool_call_id: Annotated[str, InjectedToolCallId] = "",
 ) -> Command:
-    """预览或应用地质术语规范化；应用前必须使用预览返回的 confirmation_id。
+    """预览或应用地质术语规范化，绑定 geology_interval 表 revision。
 
     Args:
-        action: ``preview`` 生成逐行规范化结果，``apply`` 写入新版本。
+        action: ``preview`` 生成逐行规范化结果，``apply`` 原子写入新表 revision。
         dataset_id: 数据集标识；默认读取 Agent state 的 active_dataset_id。
         domains: 可选词典领域列表，默认使用岩性、蚀变、矿物、构造四类。
-        confirmation_id: apply 时必填，必须来自当前数据集的 preview。
+        confirmation_id: apply 时必填，必须来自当前数据集 geology_interval 表的 preview。
     """
 
     if action not in _VALID_ACTIONS:
@@ -88,12 +98,15 @@ def run_terminology_normalization(
     if action == "preview":
         try:
             entries = _load_entries(selected_domains)
-            df = load_dataset(ds_id)
-            source_version = runtime.state.get("active_dataset_version") if runtime else None
+            df, rev_info = load_table_revision(ds_id, _TABLE)
+            source_revision = int(rev_info["revision"])
+            source_artifact_hash = str(rev_info["sha256"])
             review = build_terminology_review(
                 df,
                 dataset_id=ds_id,
-                source_version=source_version,
+                source_table=_TABLE,
+                source_revision=source_revision,
+                source_artifact_hash=source_artifact_hash,
                 domains=selected_domains,
                 entries=entries,
             )
@@ -109,8 +122,10 @@ def run_terminology_normalization(
                 {
                     "status": "no_changes",
                     "dataset_id": ds_id,
+                    "table_name": _TABLE,
+                    "source_revision": source_revision,
                     "summary": review.summary,
-                    "note": "现有词典未产生任何变化，未创建确认单，也不会生成新版本。",
+                    "note": "现有词典对该表最新 revision 未产生任何变化，未创建确认单，也不会生成新 revision。",
                 },
                 tool_call_id,
                 terminology_review_status="no_changes",
@@ -127,6 +142,9 @@ def run_terminology_normalization(
                 preview_payload={
                     "review_id": review.review_id,
                     "dataset_id": review.dataset_id,
+                    "table_name": review.source_table,
+                    "source_revision": review.source_revision,
+                    "source_artifact_hash": review.source_artifact_hash,
                     "source_fingerprint": review.source_fingerprint,
                     "lexicon_fingerprint": review.lexicon_fingerprint,
                     "normalized_fingerprint": review.normalized_fingerprint,
@@ -155,6 +173,9 @@ def run_terminology_normalization(
             {
                 "status": "preview",
                 "dataset_id": ds_id,
+                "table_name": _TABLE,
+                "source_revision": source_revision,
+                "source_artifact_hash": source_artifact_hash,
                 "review_id": review.review_id,
                 "confirmation_id": cid,
                 "normalized_fingerprint": review.normalized_fingerprint,
@@ -192,6 +213,9 @@ def run_terminology_normalization(
         expected_binding = {
             "review_id": review.review_id,
             "dataset_id": review.dataset_id,
+            "table_name": review.source_table,
+            "source_revision": review.source_revision,
+            "source_artifact_hash": review.source_artifact_hash,
             "source_fingerprint": review.source_fingerprint,
             "lexicon_fingerprint": review.lexicon_fingerprint,
             "normalized_fingerprint": review.normalized_fingerprint,
@@ -202,10 +226,16 @@ def run_terminology_normalization(
             raise ValueError(f"审查记录状态不是 ready: {review.status}")
         if review.dataset_id != ds_id:
             raise ValueError("confirmation_id 不属于当前数据集")
-        df = load_dataset(ds_id)
+        if review.source_table != _TABLE:
+            raise ValueError(f"confirmation_id 绑定表不匹配: {review.source_table}")
+        df, rev_info = load_table_revision(ds_id, _TABLE)
+        if int(rev_info["revision"]) != review.source_revision:
+            raise ValueError("表 revision 在预览后已变化，请重新生成术语规范化预览")
+        if str(rev_info["sha256"]) != review.source_artifact_hash:
+            raise ValueError("表内容在预览后已变化，请重新生成术语规范化预览")
         fingerprint = current_source_fingerprint(df, review.fields)
         if fingerprint != review.source_fingerprint:
-            raise ValueError("数据集在预览后已发生变化，请重新生成术语规范化预览")
+            raise ValueError("表内容在预览后已变化，请重新生成术语规范化预览")
         result = apply_review_columns(df, review)
     except (FileNotFoundError, ValueError) as exc:
         return _message(
@@ -214,25 +244,25 @@ def run_terminology_normalization(
             terminology_review_status="blocked",
         )
 
-    # Consume only after every validation has passed. A save failure requires a
-    # fresh preview; this prevents a replay from creating duplicate versions.
+    # Consume only after every validation has passed.
     try:
         consume_confirmation(confirmation_id, action_type=_CONFIRMATION_ACTION)
     except (FileNotFoundError, ValueError, OSError) as exc:
         return _message(
-            {"status": "failed", "error": f"确认单消费失败，未写入数据版本: {exc}"},
+            {"status": "failed", "error": f"确认单消费失败，未写入新 revision: {exc}"},
             tool_call_id,
             terminology_review_status="failed",
         )
 
     try:
-        thread_id = runtime.config.get("configurable", {}).get("thread_id") if runtime else None
-        version_ref = save_dataset_snapshot(
-            result,
+        new_rev_info = save_table_revision(
             ds_id,
+            _TABLE,
+            result,
+            expected_revision=review.source_revision,
             reason=(f"terminology_normalization: {review.summary['affected_rows']} rows, {review.summary['term_replacement_count']} replacements, review={review.review_id}"),
-            parent_version=review.source_version,
-            thread_id=thread_id,
+            review_id=review.review_id,
+            confirmation_id=confirmation_id,
         )
     except (OSError, ValueError) as exc:
         return _message(
@@ -247,19 +277,24 @@ def run_terminology_normalization(
         )
 
     try:
-        mark_terminology_review_applied(review.review_id, version_ref.version)
+        mark_terminology_review_applied(
+            review.review_id,
+            applied_revision=int(new_rev_info["revision"]),
+            applied_artifact_hash=str(new_rev_info["sha256"]),
+        )
     except (FileNotFoundError, OSError, ValueError) as exc:
         return _message(
             {
                 "status": "applied_with_audit_warning",
                 "dataset_id": ds_id,
-                "new_version": version_ref.version,
+                "table_name": _TABLE,
+                "source_revision": review.source_revision,
+                "new_revision": int(new_rev_info["revision"]),
                 "review_id": review.review_id,
                 "summary": review.summary,
-                "warning": f"数据版本已写入，但审查记录状态更新失败: {exc}",
+                "warning": f"表 revision 已写入，但审查记录状态更新失败: {exc}",
             },
             tool_call_id,
-            active_dataset_version=version_ref.version,
             terminology_review_id=review.review_id,
             terminology_review_status="applied_with_audit_warning",
             terminology_review_summary=review.summary,
@@ -270,7 +305,10 @@ def run_terminology_normalization(
         {
             "status": "applied",
             "dataset_id": ds_id,
-            "new_version": version_ref.version,
+            "table_name": _TABLE,
+            "source_revision": review.source_revision,
+            "new_revision": int(new_rev_info["revision"]),
+            "new_artifact_hash": str(new_rev_info["sha256"]),
             "review_id": review.review_id,
             "normalized_fingerprint": review.normalized_fingerprint,
             "summary": review.summary,
@@ -278,7 +316,6 @@ def run_terminology_normalization(
             "original_columns_preserved": review.fields,
         },
         tool_call_id,
-        active_dataset_version=version_ref.version,
         terminology_review_id=review.review_id,
         terminology_review_status="applied",
         terminology_review_summary=review.summary,

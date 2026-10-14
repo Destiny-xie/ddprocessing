@@ -1,11 +1,12 @@
 schema_version: "1.0"
 tool_id: ddprocessing.run_terminology_normalization
-business_goal: Preview and, after explicit confirmation, persist terminology-normalized geological text without overwriting source fields.
+business_goal: Preview and, after explicit confirmation, persist terminology-normalized geological text by writing a new immutable revision of the geology_interval table, without overwriting source fields.
 non_goals:
   - Approve or edit dictionary content.
   - Infer terminology outside the current dictionaries.
   - Perform geological interpretation or quality analysis.
-business_object: A registered geology_interval dataset version and its terminology review artifact.
+  - Update root dataset versions (vN.csv) or active_dataset_version.
+business_object: A registered dataset's geology_interval table revision and its terminology review artifact.
 when_to_use:
   - After data ingestion when the user requests naming review or terminology normalization.
 when_not_to_use:
@@ -13,20 +14,21 @@ when_not_to_use:
   - When semantic interpretation beyond literal dictionary mappings is required.
 known_failure_scenarios:
   - Dictionary aliases conflict or form a non-idempotent chain.
-  - Source data changes after preview.
+  - Table revision changes after preview (source_revision/artifact_hash mismatch).
   - Confirmation is missing, expired, mismatched, or already consumed.
+  - Table missing entirely (no flat CSV to lazy-init r1) — blocked, never falls back to fixture.
 preconditions:
   - active_dataset_id or dataset_id identifies a registered dataset.
-  - row_id is non-empty and unique.
-  - rock_name or description exists.
+  - geology_interval table exists with stable unique row_id and rock_name/description fields.
 postconditions:
-  - Preview persists an immutable review and one-time confirmation without creating a dataset version.
-  - Apply creates one new dataset snapshot with normalized fields while preserving original fields.
+  - Preview persists an immutable review and one-time confirmation without writing a table revision.
+  - Apply writes one new immutable geology_interval table revision (rN+1) with normalized fields while preserving original fields; other tables and root vN.csv are untouched.
 invariants:
-  - Apply cannot execute without a matching unconsumed confirmation.
-  - Source fingerprints must match between preview and apply.
-  - No-change previews do not create confirmations or dataset versions.
-result_semantics: Returns a LangGraph Command containing status, review summary, state references, and a ToolMessage.
+  - Apply cannot execute without a matching unconsumed confirmation bound to table_name, source_revision, source_artifact_hash, and fingerprints.
+  - latest table revision must equal the previewed source_revision at apply time.
+  - No-change previews do not create confirmations or table revisions.
+  - active_dataset_version is never updated by this Tool.
+result_semantics: Returns a LangGraph Command containing status, table_name, source_revision/new_revision, review summary, state references, and a ToolMessage.
 operator_dependencies:
   - operator_id: ddprocessing.terminology_normalization
     version_range: ">=0.1.0,<1.0.0"
@@ -45,7 +47,8 @@ quality_semantics:
   description: Replacement counts are review evidence, not an automatic quality gate.
 resource_access:
   reads:
-    - resource: registered dataset CSV
+    - resource: tables/geology_interval_revisions.json (revision pointer)
+    - resource: tables/geology_interval/rN.csv (latest revision)
     - resource: project lexicon JSON files
     - resource: terminology review and confirmation files during apply
   remote_reads: []
@@ -53,11 +56,12 @@ side_effects:
   creates:
     - resource: terminology review JSON on preview with changes
     - resource: confirmation JSON on preview with changes
-    - resource: immutable dataset CSV version on confirmed apply
+    - resource: immutable geology_interval table revision CSV (rN+1) on confirmed apply
   updates:
+    - resource: geology_interval_revisions.json pointer (latest_revision increment)
     - resource: confirmation consumed flag
-    - resource: terminology review applied status
-    - resource: Agent state references and summaries
+    - resource: terminology review applied status (applied_revision/hash)
+    - resource: Agent state references and summaries (terminology_* only)
   deletes: []
   publishes: []
   sends: []
@@ -69,7 +73,10 @@ confirmation:
   mode: conditional
   binding_fields:
     - dataset_id
+    - table_name
     - review_id
+    - source_revision
+    - source_artifact_hash
     - source_fingerprint
     - lexicon_fingerprint
     - normalized_fingerprint
@@ -80,7 +87,7 @@ replay_safety:
 idempotency:
   mode: supported
   key_scope: confirmation_id
-  duplicate_behavior: A consumed confirmation returns blocked and creates no additional version.
+  duplicate_behavior: A consumed confirmation returns blocked and creates no additional revision.
 retryability:
   mode: not_retryable
   retryable_errors: []
@@ -88,14 +95,14 @@ retryability:
     - Generate a fresh preview after any failed or stale apply.
 rollback:
   mode: supported
-  description: Dataset versions are immutable; callers can keep using the parent version.
+  description: Table revisions are immutable; callers can keep using the prior revision or root legacy view.
 resource_limits:
   mode: not_applicable
   limits: {}
 applicability:
   mode: static
   conditions:
-    - Registered ingestion dataset with compatible text fields.
+    - Registered ingestion dataset with a geology_interval table and compatible text fields.
 execution_contract:
   status_query: false
   cancellation: unsupported
@@ -107,11 +114,12 @@ state_contract:
     - state_ref
     - artifact_ref
   compatibility_rules:
-    - Agent state stores only review IDs, status, summary, confirmation reference, and active version.
+    - Agent state stores only review IDs, status, summary, and confirmation reference.
+    - active_dataset_version is NOT updated by this Tool (represents legacy root data version only).
 artifact_contract:
   candidate_types:
     - terminology_review
-    - dataset_snapshot
+    - table_revision
   requires_revision: true
   requires_hash: true
   requires_lineage: true

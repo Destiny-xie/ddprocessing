@@ -5,7 +5,7 @@
     {
       "tool_id": "ddprocessing.run_terminology_normalization",
       "version": "0.1.0",
-      "business_goal": "Preview and, after explicit confirmation, persist terminology-normalized geological text without overwriting source fields.",
+      "business_goal": "Preview and, after explicit confirmation, persist terminology-normalized geological text by writing a new immutable revision of the geology_interval table, without overwriting source fields.",
       "lifecycle": "experimental",
       "risk_tier": "medium",
       "capabilities": [

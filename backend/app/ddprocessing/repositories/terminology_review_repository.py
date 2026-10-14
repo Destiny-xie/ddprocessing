@@ -29,9 +29,15 @@ def load_terminology_review(review_id: str) -> TerminologyReview:
     return TerminologyReview(**json.loads(path.read_text(encoding="utf-8")))
 
 
-def mark_terminology_review_applied(review_id: str, version: int) -> TerminologyReview:
+def mark_terminology_review_applied(
+    review_id: str,
+    applied_revision: int,
+    applied_artifact_hash: str,
+) -> TerminologyReview:
+    """标记审查已应用：绑定新表 revision 与内容 hash。"""
     review = load_terminology_review(review_id)
     review.status = "applied"
-    review.applied_version = version
+    review.applied_revision = applied_revision
+    review.applied_artifact_hash = applied_artifact_hash
     save_terminology_review(review)
     return review

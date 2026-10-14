@@ -32,16 +32,31 @@ class TerminologyNormalizedRow(BaseModel):
 
 
 class TerminologyReview(BaseModel):
+    """术语规范化审查记录，绑定表级 revision。
+
+    从"根数据集版本"迁移到"表级 revision"：
+    - source_*：preview 读取的表 revision 与内容 hash；
+    - applied_*：apply 生成的新表 revision 与内容 hash。
+    """
+
     review_id: str
     dataset_id: str
-    source_version: int | None = None
+    # ── 源表与源 revision ──
+    source_table: Literal["geology_interval"]
+    source_revision: int
+    source_artifact_hash: str
+    # ── 审查指纹 ──
     source_fingerprint: str
     lexicon_fingerprint: str
     normalized_fingerprint: str
+    # ── 审查范围 ──
     domains: list[str]
     fields: list[Literal["rock_name", "description"]]
     status: Literal["ready", "applied"] = "ready"
     summary: dict = Field(default_factory=dict)
     rows: list[TerminologyNormalizedRow]
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    applied_version: int | None = None
+    # ── 应用结果（绑定新 revision）──
+    applied_table: Literal["geology_interval"] | None = None
+    applied_revision: int | None = None
+    applied_artifact_hash: str | None = None

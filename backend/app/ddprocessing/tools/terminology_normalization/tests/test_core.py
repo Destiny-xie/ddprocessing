@@ -10,6 +10,8 @@ from app.ddprocessing.tools.terminology_normalization.core import (
     current_source_fingerprint,
 )
 
+_HASH = "dummy-source-hash"
+
 
 def _entries():
     return prepare_lexicon_entries(
@@ -18,6 +20,15 @@ def _entries():
             "mineral": {"黄铁": "黄铁矿"},
         }
     )
+
+
+def _review_kwargs(dataset_id="ingestion_test", source_revision=1, source_artifact_hash=_HASH):
+    return {
+        "dataset_id": dataset_id,
+        "source_table": "geology_interval",
+        "source_revision": source_revision,
+        "source_artifact_hash": source_artifact_hash,
+    }
 
 
 def test_review_preserves_source_and_apply_adds_columns():
@@ -31,8 +42,7 @@ def test_review_preserves_source_and_apply_adds_columns():
 
     review = build_terminology_review(
         source,
-        dataset_id="ingestion_test",
-        source_version=1,
+        **_review_kwargs(),
         domains=["structure", "mineral"],
         entries=_entries(),
     )
@@ -62,35 +72,71 @@ def test_review_keeps_original_and_normalized_contrast_fields():
     )
     review = build_terminology_review(
         source,
-        dataset_id="ingestion_test",
-        source_version=1,
+        **_review_kwargs(),
         domains=["structure", "mineral"],
         entries=_entries(),
     )
 
     row1 = review.rows[0]
     row2 = review.rows[1]
-    # 原始字段保留
     assert row1.original_rock_name == "破碎带"
     assert row2.original_rock_name == "砂岩"
     assert row1.original_description == "含黄铁矿"
     assert row2.original_description == "见黄铁"
-    # 规范化字段对照
     assert row1.normalized_rock_name == "碎裂岩带"
     assert row2.normalized_rock_name == "砂岩"
     assert row1.normalized_description == "含黄铁矿"
     assert row2.normalized_description == "见黄铁矿"
-    # 预留接口字段默认空
     assert row1.suggested_name is None
     assert row1.parsed_elements is None
+
+
+def test_change_detection_uses_normalized_columns():
+    """已含 normalized_* 列（上次 apply 结果）时，同一词典再次 preview 无变化。
+
+    affected_rows=0 触发 no_changes（binding 判定依据）。
+    term_replacement_count 表示"词典匹配次数"，即使与已规范值一致也可能 >0，
+    但它不参与 no_changes 判定——真正的变化判定看 affected_rows。
+    """
+    df = pd.DataFrame(
+        [
+            {"row_id": "r1", "rock_name": "破碎带", "description": "含黄铁矿", "normalized_rock_name": "碎裂岩带", "normalized_description": "含黄铁矿"},
+            {"row_id": "r2", "rock_name": "砂岩", "description": "见黄铁", "normalized_rock_name": "砂岩", "normalized_description": "见黄铁矿"},
+        ]
+    )
+    review = build_terminology_review(
+        df,
+        **_review_kwargs(source_revision=2),
+        domains=["structure", "mineral"],
+        entries=_entries(),
+    )
+    # 已规范列与词典结果一致 → 无受影响行（no_changes）
+    assert review.summary["affected_rows"] == 0
+
+
+def test_change_detection_when_lexicon_changed():
+    """词典变化导致不同规范化值 → 允许产生新变化。"""
+    df = pd.DataFrame(
+        [
+            {"row_id": "r1", "rock_name": "破碎带", "normalized_rock_name": "碎裂岩带"},
+        ]
+    )
+    # 新词典：破碎带→断裂带（与已规范值不同）
+    new_entries = prepare_lexicon_entries({"structure": {"破碎带": "断裂带"}})
+    review = build_terminology_review(
+        df,
+        **_review_kwargs(source_revision=2),
+        domains=["structure"],
+        entries=new_entries,
+    )
+    assert review.summary["affected_rows"] == 1
 
 
 def test_current_fingerprint_detects_stale_preview():
     source = pd.DataFrame([{"row_id": "r1", "rock_name": "破碎带"}])
     review = build_terminology_review(
         source,
-        dataset_id="ingestion_test",
-        source_version=1,
+        **_review_kwargs(),
         domains=["structure"],
         entries=_entries(),
     )
@@ -113,8 +159,7 @@ def test_review_preconditions_fail_closed(frame, error):
     with pytest.raises(ValueError, match=error):
         build_terminology_review(
             frame,
-            dataset_id="ingestion_test",
-            source_version=1,
+            **_review_kwargs(),
             domains=["structure"],
             entries=_entries(),
         )

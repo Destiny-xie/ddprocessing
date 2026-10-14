@@ -40,11 +40,18 @@ def build_terminology_review(
     df: pd.DataFrame,
     *,
     dataset_id: str,
-    source_version: int | None,
+    source_table: str,
+    source_revision: int,
+    source_artifact_hash: str,
     domains: list[str],
     entries: tuple[LexiconEntry, ...],
 ) -> TerminologyReview:
-    """Create a deterministic, fully auditable preview without mutating ``df``."""
+    """Create a deterministic, fully auditable preview without mutating ``df``.
+
+    变化判断：若 DataFrame 已含 normalized_* 列（即上次 apply 的结果），
+    则比较 新规范化值 vs 当前 normalized_* 值；否则比较 新规范化值 vs 原字段。
+    这样同一词典再次 preview 时返回 no_changes，不产生内容相同的 r3。
+    """
 
     if "row_id" not in df.columns:
         raise ValueError("术语规范化要求数据集包含稳定 row_id")
@@ -57,6 +64,10 @@ def build_terminology_review(
         raise ValueError("所选领域词典为空，无法生成规范化预览")
 
     records = _source_records(df, fields)
+    # 已规范列存在（上次 apply 结果）时，作为"当前值"参与变化判断
+    norm_col = {field: f"normalized_{field}" for field in fields if f"normalized_{field}" in df.columns}
+    row_idx = {str(r): i for i, r in enumerate(df["row_id"].astype(str))}
+
     normalized_rows: list[TerminologyNormalizedRow] = []
     mapping_counts: Counter[str] = Counter()
     domain_counts: Counter[str] = Counter()
@@ -72,8 +83,15 @@ def build_terminology_review(
             result = normalize_text(source[field], entries)
             output_values[f"original_{field}"] = None if source[field] is None else str(source[field])
             output_values[f"normalized_{field}"] = result.text
-            original = None if source[field] is None else str(source[field])
-            any_changed = any_changed or result.text != original
+            # 变化判断：有已规范列 → 与当前规范化值比；否则与原始值比
+            current_value = output_values.get(f"original_{field}")
+            if field in norm_col:
+                col = norm_col[field]
+                rid = str(source["row_id"])
+                if rid in row_idx:
+                    current_value = df.iloc[row_idx[rid]][col]
+                    current_value = None if pd.isna(current_value) else str(current_value)
+            any_changed = any_changed or result.text != current_value
             lexical_changed = lexical_changed or bool(result.changes)
             for change in result.changes:
                 row_changes.append(
@@ -116,7 +134,9 @@ def build_terminology_review(
     return TerminologyReview(
         review_id=f"termreview_{uuid.uuid4().hex[:12]}",
         dataset_id=dataset_id,
-        source_version=source_version,
+        source_table=source_table,
+        source_revision=source_revision,
+        source_artifact_hash=source_artifact_hash,
         source_fingerprint=source_rows_fingerprint(records, fields),
         lexicon_fingerprint=lexicon_fingerprint(entries),
         normalized_fingerprint=source_rows_fingerprint(normalized_records, normalized_fields),

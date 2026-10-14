@@ -628,9 +628,25 @@ def run_data_ingestion(
         table_df.to_csv(str(csv_path), index=False, encoding="utf-8-sig")
         tables_summary[table_name] = len(table_df)
 
-    # 保存主表副本到 dataset 根目录（兼容下游 QC 流程的注册逻辑）
+    # 保存主表副本到 dataset 根目录（兼容下游 QC 流程的注册逻辑，legacy 兼容视图）
     primary_csv = _pathlib.Path(".deer-flow/ddprocessing/datasets") / dataset_id / "v1.csv"
     primary_table.to_csv(str(primary_csv), index=False, encoding="utf-8-sig")
+
+    # ── 表级 revision 初始化 ──────────────────────────────────────────────
+    # 六表权威事实源保留平铺 CSV（legacy 兼容视图），同时为表级不可变 revision
+    # 初始化 r1 权威副本 + revision 指针。当前只初始化地质分层表（定名审查消费），
+    # 其他表在对应消费方迁移时按需初始化。
+    from app.ddprocessing.repositories.dataset_repository import save_table_revision
+
+    geo_df = merged_tables.get("geology_interval", pd.DataFrame())
+    if not geo_df.empty:
+        save_table_revision(
+            dataset_id,
+            "geology_interval",
+            geo_df,
+            expected_revision=0,
+            reason="data_ingestion",
+        )
 
     # 手动注册数据集（指向已存在的 CSV 文件）
     from app.ddprocessing.schemas.common import DatasetRef as _DatasetRef

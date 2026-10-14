@@ -5,7 +5,7 @@ version: 0.1.0
 implementation:
   core:
   - path: backend\app\ddprocessing\tools\terminology_normalization\core.py
-    sha256: 577db6f654a8fa90982c6eca60f8755731029db6a97ac63c8a1bbf1a6c7b2868
+    sha256: 4e58290b8a2dc829ef614066bd46f7cecc8f91765e142b765069e8af1ae361bb
     imports:
     - __future__
     - app.ddprocessing.operators.terminology_normalization
@@ -26,6 +26,7 @@ implementation:
     - df.iterrows
     - dict
     - domain_counts.items
+    - enumerate
     - len
     - lexicon_fingerprint
     - mapping_counts.items
@@ -52,7 +53,7 @@ implementation:
   adapter: []
   binding:
   - path: backend\app\ddprocessing\tools\terminology_normalization\binding.py
-    sha256: 0910ce3984fc32f8b8f769450da24601155209751750f081c8fd801645c94322
+    sha256: 2e5393323f68529e8d8e04669c54e9e2ac423afeb44acc2ee2cf37226fda7cfc
     imports:
     - __future__
     - app.ddprocessing.operators.terminology_normalization
@@ -88,23 +89,22 @@ implementation:
     - datetime.now
     - dict.fromkeys
     - expected_binding.items
+    - int
     - isinstance
     - json.dumps
     - len
     - list
     - load_confirmation
-    - load_dataset
     - load_lexicon
+    - load_table_revision
     - load_terminology_review
     - mark_terminology_review_applied
     - pending.preview_payload.get
     - prepare_lexicon_entries
     - resolve_dataset_id
-    - runtime.config.get
-    - runtime.state.get
     - samples.append
     - save_confirmation
-    - save_dataset_snapshot
+    - save_table_revision
     - save_terminology_review
     - set
     - sorted
