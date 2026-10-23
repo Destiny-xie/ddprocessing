@@ -1,22 +1,22 @@
 schema_version: "1.0"
 status: candidate
-business_goal: Safely preview and persist terminology-normalized text for a registered dataset.
+business_goal: Safely preview and persist terminology-normalized text into an immutable geology_interval table revision.
 non_goals:
   - Dictionary authoring or approval.
   - Geological interpretation.
-business_object: Registered geology_interval dataset and terminology review.
+business_object: A geology_interval table revision and its terminology review artifact.
 trigger: User requests naming review or terminology normalization after ingestion.
 preconditions:
-  - Registered dataset with stable row_id and compatible text fields.
+  - Registered dataset with a geology_interval table containing stable row_id and compatible text columns.
 postconditions:
   - Preview is reviewable and apply is confirmation-bound.
 inputs_summary: action, dataset_id, selected lexicon domains, and confirmation_id for apply.
-result_summary: Review summary or an immutable normalized dataset version.
-side_effect_summary: Persists review and confirmation files; confirmed apply persists a new dataset version.
+result_summary: Review summary or a new immutable geology_interval table revision (rN+1) whose rock_name/description text columns are updated in place; original content is preserved in the prior revision. No normalized_* parallel columns are persisted.
+side_effect_summary: Persists review and confirmation files; confirmed apply persists a new geology_interval table revision and atomically updates the revision pointer.
 operator_dependencies:
   - ddprocessing.terminology_normalization@>=0.1.0,<1.0.0
 layering_rationale:
-  why_not_operator: Dataset I/O, confirmation, versioning, and Agent state are Tool responsibilities.
+  why_not_operator: Table I/O, confirmation, revision management, and Agent state are Tool responsibilities.
   why_not_skill: The operation needs a stable callable business contract and persistence, not only instructions.
   why_not_workflow: The two-call preview/apply interaction is short and does not require durable orchestration.
   why_not_adapter_or_binding: Review assembly and confirmation semantics are business logic beyond transport adaptation.
@@ -30,5 +30,5 @@ search_evidence:
   callers_checked:
     - backend/ddprocessing_agent/profile_assets/config.yaml
     - skills/custom/ddprocessing/feature-extraction/SKILL.md
-final_decision: new_tool
+final_decision: new_major_version
 blockers: []

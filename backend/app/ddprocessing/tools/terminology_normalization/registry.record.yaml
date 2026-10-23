@@ -1,6 +1,6 @@
 schema_version: "1.0"
 tool_id: ddprocessing.run_terminology_normalization
-version: 0.1.0
+version: 0.2.0
 visibility: public
 scope: domain
 domain: geological-data-processing
@@ -20,4 +20,4 @@ exposure:
 replaced_by: null
 deprecated_since: null
 metadata:
-  decision: new_tool
+  decision: new_major_version

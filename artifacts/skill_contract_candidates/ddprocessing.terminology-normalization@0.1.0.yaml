@@ -27,17 +27,19 @@ skill_spec:
     optional_context:
     - selected lexicon domains
   outputs:
-    description: A preview summary followed, only after confirmation, by a new normalized
-      dataset version.
+    description: A preview summary followed, only after confirmation, by a new immutable
+      geology_interval table revision whose rock_name/description fields are updated
+      in place.
     required_evidence:
     - review_id
     - confirmation_id for pending apply
     - replacement counts and representative spans
-    - normalized column names and version after apply
+    - field_changes (field/before/after) and new table revision after apply
   tool_dependencies:
   - tool_id: ddprocessing.run_terminology_normalization
     version_range: '>=0.1.0,<1.0.0'
-    purpose: Generate the review and apply a confirmed normalized dataset version.
+    purpose: Generate the review and apply a confirmed in-place field update into
+      a new table revision.
     required: true
     selection_when: Always for this task; preview first and apply only after explicit
       user confirmation.
@@ -68,4 +70,4 @@ skill_spec:
 entrypoint_frontmatter:
   name: terminology-normalization
   description: 对数据接入后的地质分层文本做可审核的术语规范化审查。当用户在接入完成后选择"地质定名审查""术语统一""统一岩性名称""规范地质描述"时使用。
-    先预览命中和逐行差异，展示原始定名与规范化定名的对照，用户明确确认后才写入规范化字段并生成新版本。
+    先预览命中和逐行差异，展示原始定名与建议定名的对照，用户明确确认后才就地更新标准字段并生成不可变表 revision。

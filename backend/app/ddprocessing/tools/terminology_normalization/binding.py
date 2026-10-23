@@ -38,7 +38,7 @@ from app.ddprocessing.schemas.common import PendingConfirmation
 from app.ddprocessing.utils.dataset_utils import resolve_dataset_id
 from deerflow.tools.types import Runtime
 
-from .core import apply_review_columns, build_terminology_review, current_source_fingerprint
+from .core import apply_review_fields, build_terminology_review, current_source_fingerprint
 
 _DOMAINS = ("lithology", "alteration", "mineral", "structure")
 _VALID_ACTIONS = {"preview", "apply"}
@@ -148,6 +148,7 @@ def run_terminology_normalization(
                     "source_fingerprint": review.source_fingerprint,
                     "lexicon_fingerprint": review.lexicon_fingerprint,
                     "normalized_fingerprint": review.normalized_fingerprint,
+                    "write_fingerprint": review.write_fingerprint,
                     "summary": review.summary,
                 },
                 created_at=datetime.now(UTC),
@@ -155,16 +156,18 @@ def run_terminology_normalization(
         )
         samples = []
         for row in review.rows:
-            if not row.changes:
+            # 有修改明细（含纯形式变化）即进入预览样例，确保 Agent 可展示 before/after
+            if not row.field_changes:
                 continue
             samples.append(
                 {
                     "row_id": row.row_id,
                     "original_rock_name": row.original_rock_name,
-                    "normalized_rock_name": row.normalized_rock_name,
+                    "suggested_rock_name": row.suggested_rock_name,
                     "original_description": row.original_description,
-                    "normalized_description": row.normalized_description,
+                    "suggested_description": row.suggested_description,
                     "changes": [change.model_dump(mode="json") for change in row.changes],
+                    "field_changes": [fc.model_dump(mode="json") for fc in row.field_changes],
                 }
             )
             if len(samples) >= 20:
@@ -184,7 +187,7 @@ def run_terminology_normalization(
                 "limitations": [
                     "当前词典是项目内已有的临时词典，不代表行业标准。",
                     "仅做确定性文字替换，不发现词典外术语，也不判断地质语义。",
-                    "应用后新增 normalized_rock_name / normalized_description，原字段保持不变。",
+                    "应用后直接替换 rock_name / description 标准字段，原始内容保留在上一不可变 revision。",
                 ],
                 "note": "请审核预览；确认后以 action='apply' 并携带 confirmation_id 再次调用。",
             },
@@ -210,6 +213,12 @@ def run_terminology_normalization(
             raise ValueError("confirmation_id 已被使用，不可重复执行")
         review_id = str(pending.preview_payload.get("review_id", ""))
         review = load_terminology_review(review_id)
+        # 重新计算归一化结果指纹：若审查 JSON 中 field_changes.after 被篡改，
+        # 重算指纹与冻结的 write_fingerprint 不一致 → 立即阻塞，不写入篡改值。
+        from .core import _write_fingerprint
+
+        if _write_fingerprint(review.rows) != review.write_fingerprint:
+            raise ValueError("审查内容（field_changes）已被修改，请重新生成术语规范化预览")
         expected_binding = {
             "review_id": review.review_id,
             "dataset_id": review.dataset_id,
@@ -219,6 +228,7 @@ def run_terminology_normalization(
             "source_fingerprint": review.source_fingerprint,
             "lexicon_fingerprint": review.lexicon_fingerprint,
             "normalized_fingerprint": review.normalized_fingerprint,
+            "write_fingerprint": review.write_fingerprint,
         }
         if any(pending.preview_payload.get(key) != value for key, value in expected_binding.items()):
             raise ValueError("confirmation_id 与术语审查内容不匹配")
@@ -236,7 +246,7 @@ def run_terminology_normalization(
         fingerprint = current_source_fingerprint(df, review.fields)
         if fingerprint != review.source_fingerprint:
             raise ValueError("表内容在预览后已变化，请重新生成术语规范化预览")
-        result = apply_review_columns(df, review)
+        result = apply_review_fields(df, review)
     except (FileNotFoundError, ValueError) as exc:
         return _message(
             {"status": "blocked", "error": str(exc)},
@@ -264,7 +274,8 @@ def run_terminology_normalization(
             review_id=review.review_id,
             confirmation_id=confirmation_id,
         )
-    except (OSError, ValueError) as exc:
+    except (FileExistsError, OSError) as exc:
+        # revision 目标已存在（孤儿/覆盖冲突）或 I/O 失败 → 需人工检查，按 failed 上报
         return _message(
             {
                 "status": "failed",
@@ -273,6 +284,18 @@ def run_terminology_normalization(
             },
             tool_call_id,
             terminology_review_status="failed",
+            pending_confirmation=None,
+        )
+    except ValueError as exc:
+        # revision 冲突 / 指针损坏 / 表名非法 → stale/blocked，应重新预览
+        return _message(
+            {
+                "status": "blocked",
+                "error": f"术语规范化写入被阻塞（stale/冲突）: {exc}",
+                "note": "请重新生成预览后再执行 apply。",
+            },
+            tool_call_id,
+            terminology_review_status="blocked",
             pending_confirmation=None,
         )
 
@@ -312,8 +335,8 @@ def run_terminology_normalization(
             "review_id": review.review_id,
             "normalized_fingerprint": review.normalized_fingerprint,
             "summary": review.summary,
-            "normalized_columns": [f"normalized_{field}" for field in review.fields],
-            "original_columns_preserved": review.fields,
+            "modified_fields": [f.field for row in review.rows for f in row.field_changes],
+            "original_content_preserved_in_source_revision": f"r{review.source_revision}.csv",
         },
         tool_call_id,
         terminology_review_id=review.review_id,

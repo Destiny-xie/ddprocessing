@@ -1,54 +1,83 @@
 schema_version: "1.0"
-change_id: terminology-normalization-tool-mvp-2026-10-09
+change_id: terminology-normalization-tool-v2-revision-2026-10-14
 tool_id: ddprocessing.run_terminology_normalization
-from_version: null
-to_version: 0.1.0
-change_type: new
-decision: new_tool
+from_version: 0.1.0
+to_version: 0.2.0
+change_type: major_version
+decision: new_major_version
 search_summary:
-  requested_goal: Build a safe terminology-normalization MVP from current project data and dictionaries.
+  requested_goal: Migrate terminology normalization persistence from root dataset versions (vN.csv) to geology_interval table revisions.
+  rationale: >
+    Root vN.csv is a legacy compatibility view. Terminology normalization
+    must bind explicitly to the geology_interval table so that flat legacy
+    copies and authoritative table revisions do not diverge.
   main_candidates:
-    - path: backend/app/ddprocessing/tools/run_lexicon_management.py
-      finding: Existing apply path is incompatible with current fields and confirmation requirements.
-  rejected_candidates:
-    - candidate: compatible_extend run_lexicon_management
-      reason: Would preserve a mixed scan/keyword/mutation contract and unsafe legacy behavior.
+    - path: backend/app/ddprocessing/tools/terminology_normalization/binding.py
+      finding: Existing 0.1.0 MVP writes root vN.csv via save_dataset_snapshot and updates active_dataset_version.
   lifecycle_relations:
-    - Experimental new Tool; no existing Tool is deprecated by this change.
+    - 0.1.0 is the MVP baseline; 0.2.0 changes persistence target, result fields, confirmation binding, and state side-effects.
+    - run_lexicon_management(action=apply) is now marked deprecated in favor of this Tool.
 layering_decision:
   boundary: tool
-  rationale: Owns local I/O, confirmation, versioned mutation, and Operator composition for one business action.
+  rationale: >
+    Owns local I/O, confirmation, versioned table-revision mutation, and Operator composition.
+    The Tool's function signature is unchanged, but the persistence target (root version → table revision),
+    result semantics, confirmation binding, and state side-effects have changed materially.
+    This is a new_major_version, not a compatible extend.
 contract_snapshot_diff:
   changed: true
-  details: New 0.1.0 contract candidate.
+  details: >
+    Contract updated from "writes root dataset snapshot vN.csv / updates active_dataset_version"
+    to "writes geology_interval table revision rN.csv / never touches active_dataset_version /
+    confirmation binds table_name + source_revision + source_artifact_hash".
   evidence: [tool.spec.yaml]
 operator_impact:
-  changed: true
-  details: Adds a dependency on the new pure terminology-normalization Operator.
+  changed: false
+  details: Operator dependencies unchanged; same normalize_text and fingerprint operators.
   evidence: [core.py]
 caller_impact:
   changed: true
-  details: Adds a new Skill and enables it in the DDProcessing Agent profile.
+  details: >
+    Active callers (terminology-normalization skill) updated to expect table-level revision results.
+    No caller change is required for legacy consumers that still read root vN.csv.
   evidence: [skills/custom/ddprocessing/terminology-normalization/SKILL.md]
 security_side_effect_impact:
   changed: true
-  details: Adds confirmation-bound local artifact writes without new permissions or network access.
-  evidence: [tests/test_binding.py]
+  details: >
+    Confirmation binding now includes table_name, source_revision, and source_artifact_hash.
+    load_table_revision re-computes file sha256 and verifies it against the pointer record.
+    save_table_revision uses a per-table cross-process file lock (msvcrt/fcntl) for concurrency safety.
+    Formal rN.csv files are immutable and refuse overwrite.
+    Revision pointer and table names are validated against path escape and safe-name constraints.
+  evidence: [tests/test_binding.py, tests/test_core.py]
 artifact_projection_impact:
   changed: true
-  details: Adds review JSON and normalized columns in a new immutable dataset snapshot.
-  evidence: [tests/test_binding.py]
+  details: >
+    Apply creates a new geology_interval/rN.csv (immutable table revision) instead of root vN.csv.
+    rock_name/description text columns are updated IN PLACE; original content is preserved in the
+    prior revision. No normalized_* parallel columns are persisted; audit is carried by
+    TerminologyFieldChange (before/after/changes). Confirmation binds write_fingerprint
+    (derived from field_changes before/after) so tampering the review JSON is blocked at apply.
+    Pure format normalization (NBSP/zero-width) is also recorded as a field change and applied.
+    Remap provenance is planned as a future per-revision mapping provenance record.
+    Legacy flat geology_interval.csv and root v1.csv are untouched.
+    Review stores source_table/source_revision/source_artifact_hash + applied_revision/applied_artifact_hash.
+  evidence: [tests/test_binding.py, tests/test_core.py]
 tests:
   - id: terminology-tool-suite
     status: passed
-    evidence: [20 tests passed]
+    evidence: [52 tests passed (operator 20 + tool core 13 + tool binding 18 + ingestion integration 1)]
 migration:
   required: false
   steps: []
 rollback:
-  possible: true
+  possible: false
+  note: >
+    Automated rollback is NOT supported in this version. Manual recovery is possible
+    by re-pointing the revision pointer to a prior latest_revision by hand.
   steps:
-    - Disable the Skill and continue from the prior immutable dataset version.
+    - Manually revert the revision pointer to the prior latest_revision.
 owner: ddprocessing
 pending_approvals:
-  - Public Tool approval
+  - Public Tool approval (experimental)
+  - Runtime integration evidence requires repository-specific enforcement

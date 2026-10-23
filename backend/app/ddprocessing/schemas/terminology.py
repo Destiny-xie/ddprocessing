@@ -17,13 +17,28 @@ class TerminologyChangeRecord(BaseModel):
     end: int = Field(gt=0)
 
 
+class TerminologyFieldChange(BaseModel):
+    """一次审查对单个字段的修改明细（apply 就地写入标准字段）。
+
+    用于独立审计，不依赖 normalized_* 列。
+    """
+
+    field: Literal["rock_name", "description"]
+    before: str | None = None
+    after: str | None = None
+    changes: list[TerminologyChangeRecord] = Field(default_factory=list)
+
+
 class TerminologyNormalizedRow(BaseModel):
     row_id: str
+    # ── preview 阶段候选结果（不落库，仅供展示与确认）──
     original_rock_name: str | None = None
     original_description: str | None = None
-    normalized_rock_name: str | None = None
-    normalized_description: str | None = None
+    suggested_rock_name: str | None = None
+    suggested_description: str | None = None
+    # ── 修改明细（审计用）──
     changes: list[TerminologyChangeRecord] = Field(default_factory=list)
+    field_changes: list[TerminologyFieldChange] = Field(default_factory=list)
     # ── 预留接口（后续定名要素解析 / 建议定名）──
     # 本期不实现，始终为 None；仅供后续接入 ML/LLM 或规则解析时填充，
     # 避免契约漂移。正式实现需经 feature-decomposition 另立功能。
@@ -49,6 +64,7 @@ class TerminologyReview(BaseModel):
     source_fingerprint: str
     lexicon_fingerprint: str
     normalized_fingerprint: str
+    write_fingerprint: str = ""  # 归一化结果指纹（基于 field_changes before/after，绑定 confirmation）
     # ── 审查范围 ──
     domains: list[str]
     fields: list[Literal["rock_name", "description"]]

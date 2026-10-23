@@ -6,8 +6,8 @@ entrypoint:
   path: skills\custom\ddprocessing\terminology-normalization\SKILL.md
   name: terminology-normalization
   description: 对数据接入后的地质分层文本做可审核的术语规范化审查。当用户在接入完成后选择"地质定名审查""术语统一""统一岩性名称""规范地质描述"时使用。
-    先预览命中和逐行差异，展示原始定名与规范化定名的对照，用户明确确认后才写入规范化字段并生成新版本。
-  lines: 81
+    先预览命中和逐行差异，展示原始定名与建议定名的对照，用户明确确认后才就地更新标准字段并生成不可变表 revision。
+  lines: 82
 resources:
   references: []
   scripts: []

@@ -1,6 +1,6 @@
 schema_version: "1.0"
 tool_id: ddprocessing.run_terminology_normalization
-tool_version: 0.1.0
+tool_version: 0.2.0
 result: pass
 tests:
   - id: request_schema
@@ -11,16 +11,16 @@ tests:
     evidence: [tests/test_binding.py]
   - id: normal_input
     status: passed
-    evidence: [tests/test_binding.py::test_preview_then_confirmed_apply_creates_new_version]
+    evidence: [tests/test_binding.py::test_apply_creates_r2_and_preserves_r1]
   - id: empty_missing_invalid_boundary_input
     status: passed
     evidence: [tests/test_core.py::test_review_preconditions_fail_closed]
   - id: preconditions
     status: passed
-    evidence: [tests/test_core.py::test_review_preconditions_fail_closed]
+    evidence: [tests/test_core.py::test_review_preconditions_fail_closed, tests/test_binding.py::test_preview_blocked_when_table_missing]
   - id: parameter_provenance
     status: passed
-    evidence: [TerminologyReview stores dataset, domains, source and lexicon fingerprints]
+    evidence: [TerminologyReview stores dataset_id, source_table, source_revision, source_artifact_hash, domains, and fingerprints]
   - id: executed_parameters
     status: passed
     evidence: [tests/test_binding.py]
@@ -29,7 +29,7 @@ tests:
     evidence: [core.py build_terminology_review]
   - id: operator_output_mapping
     status: passed
-    evidence: [tests/test_core.py::test_review_preserves_source_and_apply_adds_columns]
+    evidence: [tests/test_core.py::test_review_preserves_source_and_apply_in_place]
   - id: operator_error_to_tool_error
     status: passed
     evidence: [binding.py blocked result mapping]
@@ -44,7 +44,7 @@ tests:
     evidence: [toolcheck generate/check]
   - id: external_io_failure
     status: passed
-    evidence: [binding.py catches missing dataset/review/confirmation]
+    evidence: [binding.py catches missing dataset/review/confirmation/table]
   - id: external_permission
     status: passed
     evidence: [Local workspace repositories only; no permission expansion]
@@ -53,49 +53,52 @@ tests:
     evidence: [No remote or blocking I/O]
   - id: resource_isolation
     status: passed
-    evidence: [dataset_id and review_id scoped repositories]
+    evidence: [dataset_id, table_name, and review_id scoped repositories]
   - id: replay_behavior
     status: passed
-    evidence: [tests/test_binding.py replay assertion]
+    evidence: [tests/test_binding.py::test_confirmation_replay_no_r3 blocked, no r3]
   - id: idempotency
     status: passed
-    evidence: [Single-use confirmation prevents duplicate versions]
+    evidence: [Single-use confirmation prevents duplicate table revisions]
   - id: concurrent_conflict
     status: passed
-    evidence: [Source fingerprint rejects changed data before mutation]
+    evidence: [tests/test_binding.py::test_two_processes_write_same_revision_only_one_wins cross-process file lock + expected_revision conflict check + source fingerprint reject stale data]
   - id: confirmation_binding
     status: passed
-    evidence: [tests/test_binding.py]
+    evidence: [tests/test_binding.py — confirmation binds table_name, source_revision, source_artifact_hash, fingerprints]
   - id: rollback_or_declared_unsupported
     status: passed
-    evidence: [Immutable parent dataset version remains available]
+    evidence: [tool.spec.yaml declares rollback unsupported/manual recovery only]
   - id: artifact_revision
     status: passed
-    evidence: [save_dataset_snapshot increments version]
+    evidence: [save_table_revision writes immutable geology_interval rN.csv; pointer records revision lineage]
   - id: artifact_hash
     status: passed
-    evidence: [source_fingerprint and lexicon_fingerprint]
+    evidence: [load_table_revision verifies file sha256 against pointer; source_artifact_hash in review/confirmation]
+  - id: in_place_field_update
+    status: passed
+    evidence: [tests/test_binding.py::test_apply_creates_r2_and_preserves_r1 — r2 rock_name/description updated in place, no normalized_* columns, r1 unchanged]
   - id: persisted_artifact_verification
     status: passed
-    evidence: [tests/test_binding.py reads persisted v2.csv]
+    evidence: [tests/test_binding.py reads persisted geology_interval/r2.csv]
   - id: artifact_lineage
     status: passed
-    evidence: [review source_version and snapshot parent_version]
+    evidence: [review stores source_table/source_revision/source_artifact_hash + applied_revision/applied_artifact_hash]
   - id: persistence_failure_contract
     status: passed
-    evidence: [binding.py returns failed without claiming success]
+    evidence: [binding.py returns failed without claiming success; orphan tmp files handled]
   - id: state_round_trip
     status: passed
     evidence: [review persisted and loaded by review_id]
   - id: state_version
     status: passed
-    evidence: [TerminologyReview contract and source_version]
+    evidence: [TerminologyReview contract stores source_table/source_revision/source_artifact_hash]
   - id: state_conflict
     status: passed
-    evidence: [current_source_fingerprint comparison]
+    evidence: [current_source_fingerprint + latest revision + hash comparison at apply time]
   - id: invalid_state
     status: passed
-    evidence: [review status must be ready]
+    evidence: [review status must be ready; corrupt pointer fails closed]
 callers:
   - caller: terminology-normalization skill
     status: passed
@@ -105,4 +108,4 @@ callers:
     evidence: [backend/ddprocessing_agent/profile_assets/config.yaml]
 open_gaps:
   - Human approval of the experimental public Tool remains pending.
-  - Multi-table version projection is outside this MVP; the normalized root dataset is the downstream canonical version.
+  - Rollback is manual recovery only (revert revision pointer by hand); no automated rollback Tool.

@@ -28,13 +28,11 @@
 - 规范化以下字段：
   - `rock_name`；
   - `description`。
-- 应用后新增以下字段：
-  - `normalized_rock_name`；
-  - `normalized_description`。
-- 原始字段保持不变。
+- 应用后**就地更新** `rock_name` / `description` 标准字段并写入新的不可变表 revision（rN+1）；
+- 原始内容完整保留在上一 revision；**不新增** `normalized_*` 平行列。
 - 记录每次替换对应的：
   - `row_id`；
-  - 字段名；
+  - 字段名（`field_changes.before/after`）；
   - 词典领域；
   - 原术语；
   - 目标术语；
@@ -252,9 +250,9 @@ run_terminology_normalization(
   ↓
 重新校验数据和确认绑定
   ↓
-新增 normalized_* 字段
+就地更新 rock_name / description 标准字段（field_changes.before/after 记录审计）
   ↓
-保存不可变数据集新版本
+保存新的不可变表 revision（rN+1）
 ```
 
 ### 5.1 Preview 阶段
@@ -305,38 +303,30 @@ run_terminology_normalization(
 
 ## 6. 输出数据设计
 
-应用后保留原字段：
+应用后**就地更新**标准字段并写入新的不可变表 revision（rN+1）：
 
 ```text
-rock_name
-description
+rock_name     → 就地替换为规范化建议值
+description   → 就地替换为规范化建议值
 ```
 
-并新增：
+**不新增** `normalized_*` 平行列。原始内容完整保留在上一 revision。
 
-```text
-normalized_rock_name
-normalized_description
-```
+示例（r1 → r2）：
 
-示例：
-
-| rock_name | normalized_rock_name |
+| rock_name (r1) | rock_name (r2) |
 |---|---|
 | 破碎带 | 碎裂岩带 |
 | 砂岩 | 砂岩 |
 
-| description | normalized_description |
+| description (r1) | description (r2) |
 |---|---|
 | 见黄铁 | 见黄铁矿 |
-| 黄铁矿化较强 | 黄铁矿化较强 |
 
 该设计使下游能够：
-
-- 保留和查看原始记录；
-- 使用规范化字段做统计和检索；
-- 对照原文审查替换结果；
-- 回退到规范化前的数据版本。
+- 直接读取最新 revision 的标准字段，无需判断应使用原字段还是 normalized_*；
+- 每次 revision 都是自洽的数据快照，可单独读取、验证和回退；
+- 通过审查记录（`field_changes.before/after`）对照原文审查替换结果。
 
 ## 7. 审查记录与数据指纹
 
@@ -623,8 +613,8 @@ backend/**/config.yaml
 3. 展示命中行、替换次数和具体映射；
 4. 由地质人员审核当前临时词典产生的替换；
 5. 用户明确确认后调用 `apply`；
-6. 下游分析优先使用 `normalized_*` 字段；
-7. 保留原始字段用于审计、对照和回退。
+6. 下游分析直接读取最新 revision 的标准字段（`rock_name` / `description` 已就地更新）；
+7. 原始内容保留在上一不可变 revision，供审计、对照和回退。
 
 在正式术语规范缺失的情况下，不建议让系统自动批准词典映射，也不建议自动扩充词典。
 
