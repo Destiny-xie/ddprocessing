@@ -3,6 +3,22 @@
   "generated_by": "toolcheck",
   "tools": [
     {
+      "tool_id": "ddprocessing.run_borehole_column",
+      "version": "0.1.0",
+      "business_goal": "根据结构化数据集生成一口钻孔的综合柱状图。",
+      "lifecycle": "experimental",
+      "risk_tier": "medium",
+      "capabilities": [
+        "artifact_producing",
+        "explicit_state_handle",
+        "external_io",
+        "mutating",
+        "scientific_domain",
+        "untrusted_external_content"
+      ],
+      "path": "backend/app/ddprocessing/tools/borehole_column"
+    },
+    {
       "tool_id": "ddprocessing.run_quality_check",
       "version": "2.0.0",
       "business_goal": "执行全部钻孔质控规则并保存分级报告",

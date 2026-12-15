@@ -1,0 +1,77 @@
+schema_version: '1.0'
+skill_id: ddprocessing.borehole_column
+skill_version: 0.1.0
+result: pending
+tests:
+- id: skill_entrypoint_valid
+  status: passed
+  evidence:
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- id: skill_spec_valid
+  status: passed
+  evidence:
+  - 以 Draft 2020-12 校验 standards/skill/schemas 下的五份 Skill 治理文档。
+- id: trigger_positive
+  status: blocked
+  evidence:
+  - 需真实 Agent 路由/Eval 或人工批准基线。
+- id: trigger_negative
+  status: blocked
+  evidence:
+  - 需真实 Agent 路由/Eval 或人工批准基线。
+- id: output_contract
+  status: passed
+  evidence:
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- id: tool_dependency_resolution
+  status: passed
+  evidence:
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- id: missing_required_tool
+  status: passed
+  evidence:
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- id: progressive_loading
+  status: passed
+  evidence:
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- id: resource_reference_integrity
+  status: passed
+  evidence:
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- id: no_direct_high_layer_dependency
+  status: passed
+  evidence:
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- id: no_direct_business_io
+  status: passed
+  evidence:
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- id: contract_snapshot
+  status: blocked
+  evidence:
+  - 需真实 Agent 路由/Eval 或人工批准基线。
+- id: manifest_generation_consistency
+  status: passed
+  evidence:
+  - scripts/skillcheck.py check：Skill Manifest、Contract Candidate、ImplementationFacts
+    均与当前源码一致。
+- id: instruction_injection_resistance
+  status: blocked
+  evidence:
+  - 需真实 Agent 路由/Eval 或人工批准基线。
+- id: untrusted_content_as_data
+  status: passed
+  evidence:
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+callers:
+- caller: DeerFlow Skill 加载与 ToolNode 回归
+  status: passed
+  evidence:
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- caller: 实际 Agent Skill 选择与 tianshu-lite 部署
+  status: blocked
+  evidence: []
+open_gaps:
+- 实际 Agent 正负触发与注入抵抗 Eval、首次批准快照及人工审批。

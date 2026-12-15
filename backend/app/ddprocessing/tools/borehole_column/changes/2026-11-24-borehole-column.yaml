@@ -1,0 +1,76 @@
+schema_version: '1.2'
+change_id: 2026-11-24-borehole-column
+tool_id: ddprocessing.run_borehole_column
+from_version: null
+to_version: 0.1.0
+change_type: new
+decision: new_tool
+search_summary:
+  requested_goal: 根据结构化数据集生成一口钻孔的综合柱状图。
+  main_candidates:
+  - name: render_3d_waterfall_plot
+    source: tools/statistics.py
+    reason: 统计频数与单孔逐段工程图语义不同。
+  - name: ColumnChart.vue
+    source: ZuanKong_web_demo
+    reason: 复用深度版式和纹理；接入新标准表。
+  rejected_candidates:
+  - name: load_dataset
+    reason: 只读旧宽表。
+  lifecycle_relations: []
+layering_decision:
+  boundary: tool
+  rationale: Adapter 按表读取和持久化工件；Core 映射请求与组织结果。
+contract_snapshot_diff:
+  changed: true
+  details: 首次候选，无批准快照。
+  evidence:
+  - tool.spec.yaml
+operator_impact:
+  changed: true
+  details: 将已加载的单孔标准表整理成按深度对齐、保留来源行的独立绘图数据。
+  evidence:
+  - tool.spec.yaml
+caller_impact:
+  changed: true
+  details: 新增入口，声明 Skill 依赖。
+  evidence:
+  - tool.spec.yaml
+security_side_effect_impact:
+  changed: true
+  details: 转义不可信表文本并按当前工作区输出。
+  evidence:
+  - tool.spec.yaml
+artifact_projection_impact:
+  changed: true
+  details: SVG 与 JSON 共享同一绘图数据及来源。工程图版式采用可量测的纵向比例，并将完整描述排入主表，斜线连接错开后的表格行线与真实层界。保持调用协议与 JSON 结构。
+  evidence:
+  - tool.spec.yaml
+tests:
+- id: borehole_column_integration
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+  - tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- id: engineering_sheet_layout
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_engineering_sheet_has_print_scale_grouped_columns_and_sourced_footer
+  - tests/test_borehole_column_tool.py::test_geology_display_rows_share_moved_boundaries_and_preserve_source_gaps
+  - 使用 ZK3002 同一组来源表重新出图，检查主表内的 21 条描述、282.09 m 附近的斜线连接和表尾。
+- id: production_agent_release
+  status: not_run
+  evidence: []
+migration:
+  required: false
+  steps: []
+rollback:
+  possible: true
+  steps:
+  - 停用候选 Tool 和 Skill。
+owner: ddprocessing
+pending_approvals:
+- 首次公共化、工程样式与岩性图例映射的领域独立复核。
+notes:
+- 本地测试通过；部署调用及正式发布验收为 BLOCKED。
+- 工程图反馈迭代决策 compatible_extend。复用现有 Tool 和 Operator，按用户提供的单孔工程图检查版式。

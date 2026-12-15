@@ -1,0 +1,32 @@
+schema_version: '1.0'
+change_id: 2026-11-24-borehole-column
+skill_id: ddprocessing.borehole_column
+from_version: null
+to_version: 0.1.0
+change_type: new
+decision: new_skill
+search_summary:
+  main_candidates:
+  - name: chart-visualization
+    reason: 通用图表 Skill，无法表达单孔、数据集和标准表图栏。
+  rejected_candidates: []
+contract_snapshot_diff:
+  changed: true
+  details: Initial candidate.
+tool_dependency_impact:
+  changed: true
+  details: 依赖 ddprocessing.run_borehole_column
+context_impact:
+  entrypoint_lines_before: null
+  entrypoint_lines_after: 18
+  new_resources: []
+tests:
+- id: skill_discovery_and_tool_dispatch
+  status: passed
+  evidence:
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- id: agent_routing_and_release
+  status: blocked
+  evidence: []
+pending_approvals:
+- Public Skill approval remains pending.

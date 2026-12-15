@@ -1,0 +1,69 @@
+schema_version: '1.0'
+operator_ref: ddprocessing.borehole_column@0.1.0
+base_tests:
+  contract:
+    status: pass
+    evidence:
+    - tests/test_borehole_column_operator.py::test_contract
+  typical:
+    status: pass
+    evidence:
+    - tests/test_borehole_column_operator.py::test_typical
+  boundary:
+    status: pass
+    evidence:
+    - tests/test_borehole_column_operator.py::test_boundary
+  invalid_input_and_error:
+    status: pass
+    evidence:
+    - tests/test_borehole_column_operator.py::test_invalid_input_and_error
+  output_schema_and_semantics:
+    status: pass
+    evidence:
+    - tests/test_borehole_column_operator.py::test_output_schema_and_semantics
+  input_mutation:
+    status: pass
+    evidence:
+    - tests/test_borehole_column_operator.py::test_input_mutation
+  reproducibility:
+    status: pass
+    evidence:
+    - tests/test_borehole_column_operator.py::test_reproducibility
+capability_tests:
+  numeric:
+    nan_inf:
+      status: pass
+      evidence:
+      - tests/test_borehole_column_operator.py::test_nan_inf
+    dtype:
+      status: pass
+      evidence:
+      - tests/test_borehole_column_operator.py::test_dtype
+    numeric_tolerance:
+      status: pass
+      evidence:
+      - tests/test_borehole_column_operator.py::test_numeric_tolerance
+    boundary_stability:
+      status: pass
+      evidence:
+      - tests/test_borehole_column_operator.py::test_boundary_stability
+  scientific_domain:
+    golden_or_reference_validation:
+      status: pass
+      evidence:
+      - tests/test_borehole_column_operator.py::test_golden_or_reference_validation
+    profile_version:
+      status: pass
+      evidence:
+      - tests/test_borehole_column_operator.py::test_profile_version
+    known_failure_cases:
+      status: pass
+      evidence:
+      - tests/test_borehole_column_operator.py::test_known_failure_cases
+risk_tier_evidence: {}
+change_type_tests:
+  first_tool_integration:
+    status: pass
+    evidence:
+    - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+    - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact

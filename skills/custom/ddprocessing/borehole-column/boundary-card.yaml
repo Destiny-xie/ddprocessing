@@ -1,0 +1,16 @@
+schema_version: '1.0'
+status: candidate
+task_goal: 按用户指定的孔号、元素和格式生成单孔综合柱状图并说明数据缺项。
+why_skill: The method is reusable and selects/uses Tool results without owning business
+  I/O or durable workflow state.
+why_not_tool: 用已有 Tool 执行，Skill 负责请求解释和结果交付。
+why_not_workflow: It has no waiting, checkpoint, compensation, or durable cross-call
+  state.
+why_not_agent_only: The same method recurs and should not be replanned from scratch.
+why_not_operator: It is task orchestration, not a stable computation.
+main_candidates:
+- name: chart-visualization
+  reason: 通用图表 Skill，无法表达单孔、数据集和标准表图栏。
+final_decision: new_skill
+blockers:
+- 候选批准及目标框架真实调用待验证。

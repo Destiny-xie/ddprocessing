@@ -5,6 +5,7 @@ from sys import modules
 from types import ModuleType
 
 _BINDINGS = {
+    "run_borehole_column": ".run_borehole_column",
     "run_data_ingestion": ".run_data_ingestion",
     "run_feature_scoring": ".run_feature_scoring",
     "run_lexicon_management": ".run_lexicon_management",

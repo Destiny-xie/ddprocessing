@@ -1,0 +1,37 @@
+schema_version: '1.2'
+status: candidate
+business_goal: 根据结构化数据集生成一口钻孔的综合柱状图。
+non_goals:
+- QC 修复、统计聚合、伪造校测和工程签署信息。
+business_object: 版本化标准表中同一孔号的记录。
+trigger: 用户要求生成一口孔的综合柱状图。
+preconditions:
+- 已登记结构化数据集，有明确单孔孔号和有效孔口终孔深。
+postconditions:
+- 保留各栏实际起止深度、样号与检出限文本，生成目标格式工件。
+inputs_summary: 数据集 ID、孔号、元素、输出格式
+result_summary: completed/partial 提供稳定结构和 SVG 或 JSON 成果；blocked/failed 提供结构化错误。
+side_effect_summary: 持久化独立图件
+operator_dependencies:
+- ddprocessing.borehole_column
+layering_rationale:
+  why_not_operator: 加载标准表与报告写入涉及 I/O。
+  why_not_skill: 规则执行是固定业务目标。
+  why_not_workflow: 单次同步执行。
+  why_not_adapter_or_binding: 业务规则路由由 Core 持有。
+  why_not_existing_tool: 现有 3D 瀑布图生成岩性频数，无法消费单孔各区间。
+search_evidence:
+  main_candidates:
+  - name: render_3d_waterfall_plot
+    source: tools/statistics.py
+    reason: 统计频数与单孔逐段工程图语义不同。
+  - name: ColumnChart.vue
+    source: ZuanKong_web_demo
+    reason: 复用深度版式和纹理；接入新标准表。
+  lifecycle_relations: []
+  callers_checked:
+  - DDProcessing ToolNode
+  - borehole-column Skill
+final_decision: new_tool
+blockers:
+- 批准快照、完整 Runtime 回归及领域独立确认待补齐。

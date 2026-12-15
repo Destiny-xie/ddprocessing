@@ -3,15 +3,15 @@
   "generated_by": "skillcheck",
   "skills": [
     {
-      "skill_id": "ddprocessing.terminology-normalization",
+      "skill_id": "ddprocessing.borehole_column",
       "version": "0.1.0",
-      "entrypoint_name": "terminology-normalization",
-      "task_goal": "Guide the Agent through reviewable dictionary-based terminology normalization after ingestion.",
+      "entrypoint_name": "borehole-column",
+      "task_goal": "按用户指定的孔号、元素和格式生成单孔综合柱状图并说明数据缺项。",
       "lifecycle": "experimental",
       "capabilities": [
-        "multi_step"
+        "untrusted_content"
       ],
-      "path": "skills\\custom\\ddprocessing\\terminology-normalization"
+      "path": "skills/custom/ddprocessing/borehole-column"
     }
   ]
 }

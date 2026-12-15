@@ -38,6 +38,10 @@ coverage/
 .deer-flow/
 .claude/
 skills/custom/*
+!skills/custom/ddprocessing/
+skills/custom/ddprocessing/*
+!skills/custom/ddprocessing/AGENTS.md
+!skills/custom/ddprocessing/borehole-column/
 logs/
 log/
 debug.log
