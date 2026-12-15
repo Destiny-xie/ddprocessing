@@ -1,0 +1,76 @@
+schema_version: 1
+change_id: 2026-11-23-structured_length_check
+date: '2026-11-23'
+author: Codex
+operator_ref: ddprocessing.structured_length_check@0.1.0
+change_type: new_operator
+request:
+  requirement: 按孔比较三张标准表的采样最大终深、终孔深、测斜最大终深。
+  computation_target: 按孔比较三张标准表的采样最大终深、终孔深、测斜最大终深。
+  non_goals: []
+discovery:
+  semantic_queries:
+  - 按孔比较三张标准表的采样最大终深、终孔深、测斜最大终深。
+  scope_filters: []
+  query_scope:
+  - quality_rules.py
+  - feature_manifest.yaml
+  - Dataset Bundle ADR
+  major_candidates:
+  - operator_ref: quality_rules.py
+    decision: exclude
+    reason: 旧入口使用宽表字段，保留供现有调用；新版按标准表和测段业务键计算。
+  decision: new_operator
+  decision_reason: 新版根据测段终点取最大测深，每孔需三项齐全，并单独返回覆盖缺口。
+boundary:
+  operator_vs_tool: 显式内存输入与独立纯计算。
+  public_value: 按孔比较三张标准表的采样最大终深、终孔深、测斜最大终深。
+  non_goals: []
+compatibility:
+  baseline_snapshot: null
+  goal: unchanged
+  input_output_schema: breaking
+  defaults_and_inference: compatible | breaking | unknown
+  result_semantics: breaking
+  numeric_behavior: compatible | breaking | unknown
+  aliasing: compatible | breaking | unknown
+  errors_determinism_applicability: compatible | breaking | unknown
+  state: compatible | breaking | not_applicable | unknown
+  dependencies_execution_resources: compatible | breaking | unknown
+  diff_artifact: ''
+impact:
+  direct_operator_dependencies: []
+  third_party_dependencies: []
+  used_by_tools:
+  - run_quality_check
+  - run_single_quality_check
+  migration_required: true
+  migration_plan: QC Core 将命名标准表传给候选算子。
+  state_migration: ''
+  rollback_plan: ''
+verification:
+  capabilities:
+  - numeric
+  - scientific_domain
+  risk_tier: standard
+  tests_run:
+  - tests/test_length.py
+  evidence:
+  - tests/test_length.py::test_golden_or_reference_validation
+  results:
+  - 14 个 Operator 测试通过
+  commands_and_reports: []
+approval:
+  owner: ddprocessing
+  required_approvers: []
+  received_approvals: []
+  pending:
+  - 独立领域验证、批准快照和 Owner 审批
+open_risks:
+  p0: []
+  p1:
+  - 领域 Owner 独立复核与批准快照仍待补齐。
+  p2: []
+final:
+  result: BLOCKED
+  decision: blocked

@@ -1,0 +1,194 @@
+schema_version: '1.0'
+tool_id: ddprocessing.run_quality_repair
+tool_version: 2.0.0
+result: incomplete
+tests:
+- id: portable_host_regression
+  status: passed
+  evidence:
+  - ../tests/test_portable_qc.py::test_portable_real_docx_to_qc_repair_quarantine_and_recheck
+  - ../tests/test_portable_qc.py::test_adapters_import_with_agent_frameworks_unavailable
+- id: artifact_hash
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: artifact_lineage
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: artifact_revision
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: business_validity_separate_from_numeric_consistency
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_geology_repair_uses_sorted_neighbors_and_updates_thickness
+  - tests/test_structured_repair.py::test_missing_unknown_and_mixed_table_selections_are_blocked
+- id: concurrent_conflict
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_concurrent_confirmation_commits_only_once
+  - tests/test_structured_repair.py::test_stale_flat_and_revision_sources_are_rejected_without_writes
+- id: confirmation_binding
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+  - tests/test_structured_repair.py::test_duplicate_intervals_patch_by_row_id_and_reconfirm_overrides
+  - tests/test_structured_repair.py::test_stale_flat_and_revision_sources_are_rejected_without_writes
+- id: contract_snapshot
+  status: not_run
+  evidence: []
+- id: data_pollution
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_missing_unknown_and_mixed_table_selections_are_blocked
+  - tests/test_structured_repair.py::test_stale_flat_and_revision_sources_are_rejected_without_writes
+- id: empty_missing_invalid_boundary_input
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_missing_unknown_and_mixed_table_selections_are_blocked
+- id: executed_parameters
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_duplicate_intervals_patch_by_row_id_and_reconfirm_overrides
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: external_io_failure
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_unavailable_source_fails_without_creating_confirmation
+  - tests/test_structured_repair.py::test_quarantine_commit_failure_rolls_back_published_rows_and_can_retry
+- id: external_permission
+  status: not_run
+  evidence:
+  - tests/test_structured_repair.py::test_unavailable_source_fails_without_creating_confirmation（仅验证异常映射，实际运行时治理待验证）
+- id: external_timeout
+  status: not_run
+  evidence:
+  - tests/test_structured_repair.py::test_unavailable_source_fails_without_creating_confirmation（仅验证异常映射，实际运行时治理待验证）
+- id: idempotency
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+  - tests/test_structured_repair.py::test_concurrent_confirmation_commits_only_once
+- id: independent_domain_validation_evidence
+  status: not_run
+  evidence: []
+- id: invalid_state
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_missing_unknown_and_mixed_table_selections_are_blocked
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: manifest_generation_consistency
+  status: passed
+  evidence:
+  - toolcheck generate/check 复核候选 Manifest 与 ImplementationFacts
+- id: network_egress_boundary
+  status: not_run
+  evidence: []
+- id: normal_input
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_geology_repair_uses_sorted_neighbors_and_updates_thickness
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: operator_error_to_tool_error
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_missing_unknown_and_mixed_table_selections_are_blocked
+  - tests/test_structured_repair.py::test_stale_flat_and_revision_sources_are_rejected_without_writes
+- id: operator_input_mapping
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_geology_repair_uses_sorted_neighbors_and_updates_thickness
+  - tests/test_structured_repair.py::test_duplicate_intervals_patch_by_row_id_and_reconfirm_overrides
+- id: operator_output_mapping
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_geology_repair_uses_sorted_neighbors_and_updates_thickness
+- id: parameter_provenance
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: persisted_artifact_verification
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: persistence_failure_contract
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_quarantine_commit_failure_rolls_back_published_rows_and_can_retry
+- id: preconditions
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_missing_unknown_and_mixed_table_selections_are_blocked
+  - tests/test_structured_repair.py::test_stale_flat_and_revision_sources_are_rejected_without_writes
+- id: public_api_contract
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_public_request_schema_matches_agent_visible_contract_and_accepts_overrides
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: real_caller_contract_regression
+  status: not_run
+  evidence: []
+- id: replay_behavior
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+  - tests/test_structured_repair.py::test_concurrent_confirmation_commits_only_once
+- id: request_schema
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_public_request_schema_matches_agent_visible_contract_and_accepts_overrides
+  - tests/test_structured_repair.py::test_duplicate_intervals_patch_by_row_id_and_reconfirm_overrides
+- id: resource_isolation
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: result_schema
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: rollback_or_declared_unsupported
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_quarantine_commit_failure_rolls_back_published_rows_and_can_retry
+  - tool.spec.yaml::rollback
+- id: state_conflict
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_stale_flat_and_revision_sources_are_rejected_without_writes
+  - tests/test_structured_repair.py::test_concurrent_confirmation_commits_only_once
+- id: state_round_trip
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: state_version
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_stale_flat_and_revision_sources_are_rejected_without_writes
+- id: untrusted_instruction_injection
+  status: not_run
+  evidence: []
+callers:
+- caller: LangGraph ToolNode / DDProcessingState
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+  - tests/test_structured_repair.py::test_duplicate_intervals_patch_by_row_id_and_reconfirm_overrides
+- caller: DeerFlow Agent 部署配置声明的入口
+  status: not_run
+  evidence: []
+open_gaps:
+- 部署配置与 Skill 实际调用回归及相应权限、超时、网络出口边界和不可信文本测试。
+- 独立领域验证、旧合同的批准快照及 Owner 审批。

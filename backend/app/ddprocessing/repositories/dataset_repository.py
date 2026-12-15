@@ -13,15 +13,20 @@
 """
 
 import hashlib
+import io
 import json
 import pathlib
 import re as _re
+import shutil
+import tempfile
 import threading
 import uuid
 from datetime import UTC, datetime
 
 import pandas as pd
 
+from app.ddprocessing.repositories._scope import repository_path
+from app.ddprocessing.repositories._file_lock import FileLock
 from app.ddprocessing.schemas.common import DatasetRef, DatasetVersionRef
 
 _FIXTURES_DIR = pathlib.Path(__file__).parent.parent / "tests" / "fixtures"
@@ -29,65 +34,8 @@ _DEFAULT_CSV = _FIXTURES_DIR / "merged_test_data.csv"
 _DATASETS_DIR = pathlib.Path(".deer-flow/ddprocessing/datasets")
 
 
-class _TableRevisionFileLock:
-    """跨进程文件锁，锁住 dataset+table 的 revision 创建/指针更新全程。
-
-    进程内 ``threading.Lock`` 无法保护多个 Worker/Agent 进程并发写同一表。
-    这里用操作系统文件锁：Windows 用 ``msvcrt.locking``，POSIX 用 ``fcntl.flock``，
-    对同一个 ``{table_name}_revisions.lock`` 文件加排它锁。
-    """
-
-    def __init__(self, path: pathlib.Path):
-        self.path = path
-        self._fh = None
-
-    def __enter__(self) -> "_TableRevisionFileLock":
-        import os
-
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._fh = open(self.path, "a+b")
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                self._fh.seek(0, 2)
-                if self._fh.tell() == 0:
-                    self._fh.write(b"\0")
-                    self._fh.flush()
-                self._fh.seek(0)
-                msvcrt.locking(self._fh.fileno(), msvcrt.LK_LOCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(self._fh.fileno(), fcntl.LOCK_EX)
-        except Exception:
-            self._fh.close()
-            self._fh = None
-            raise
-        return self
-
-    def __exit__(self, *exc) -> None:
-        import os
-
-        if self._fh is None:
-            return
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                self._fh.seek(0)
-                msvcrt.locking(self._fh.fileno(), msvcrt.LK_UNLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(self._fh.fileno(), fcntl.LOCK_UN)
-        finally:
-            self._fh.close()
-            self._fh = None
-
-
-def _table_revision_lock(dataset_id: str, table_name: str) -> "_TableRevisionFileLock":
-    return _TableRevisionFileLock(_table_base(dataset_id, table_name) / f"{table_name}_revisions.lock")
+def _table_revision_lock(dataset_id: str, table_name: str) -> "FileLock":
+    return FileLock(_table_base(dataset_id, table_name) / f"{table_name}_revisions.lock")
 
 
 # Per-thread context so _resolve_path can scope version lookup to the
@@ -396,6 +344,52 @@ def _validate_dataset_id(dataset_id: str) -> str:
     return dataset_id
 
 
+def register_structured_dataset(
+    tables: dict[str, pd.DataFrame],
+    summary: dict,
+    *,
+    retain_legacy_files: bool = False,
+    thread_id: str | None = None,
+) -> str:
+    """Publish a structured dataset after all its tables have been written."""
+    dataset_id = f"ingestion_{uuid.uuid4().hex[:12]}"
+    directory = repository_path(_DATASETS_DIR, dataset_id)
+    directory.mkdir(parents=True)
+    try:
+        table_metadata = {}
+        for name, table in tables.items():
+            _validate_table_name(name)
+            table_metadata[name] = {"row_count": len(table), "columns": list(table.columns)}
+            if name == "geological_event":
+                table_metadata[name]["materialization_state"] = "not_requested"
+            if retain_legacy_files:
+                _atomic_write_csv(table, directory / "tables" / f"{name}.csv")
+                if name != "geology_interval" or table.empty:
+                    continue
+            save_table_revision(dataset_id, name, table, expected_revision=0, reason="data_ingestion")
+
+        metadata = {"dataset_id": dataset_id, "source": "ingestion", "created_at": datetime.now(UTC).isoformat()}
+        if retain_legacy_files:
+            primary = next(
+                (tables[name] for name in ("geology_interval", "hole_record", "sample_assay") if not tables[name].empty),
+                tables["hole_record"],
+            )
+            primary_path = directory / "v1.csv"
+            _atomic_write_csv(primary, primary_path)
+            save_dataset_snapshot(primary, dataset_id, reason="data_ingestion", thread_id=thread_id)
+            metadata.update(path=str(primary_path.resolve()), row_count=len(primary), column_count=len(primary.columns))
+
+        _atomic_write_text(
+            directory / "tables" / "tables_meta.json",
+            json.dumps({"dataset_id": dataset_id, "tables": table_metadata, "summary": summary}, ensure_ascii=False, indent=2),
+        )
+        _atomic_write_text(directory / "meta.json", json.dumps(metadata, ensure_ascii=False, indent=2))
+    except Exception:
+        shutil.rmtree(directory)
+        raise
+    return dataset_id
+
+
 def _validate_table_name(table_name: str) -> str:
     """限制表名为安全名称（字母数字下划线）。"""
     if not table_name or not _re.fullmatch(r"[A-Za-z0-9_]+", table_name):
@@ -407,7 +401,7 @@ def _table_base(dataset_id: str, table_name: str) -> pathlib.Path:
     """返回数据集表目录基础路径：datasets/{dataset_id}/tables。"""
     _validate_dataset_id(dataset_id)
     _validate_table_name(table_name)
-    return _DATASETS_DIR / _safe_dataset_name(dataset_id) / "tables"
+    return repository_path(_DATASETS_DIR, dataset_id, "tables")
 
 
 def _revision_pointer_path(dataset_id: str, table_name: str) -> pathlib.Path:
@@ -434,20 +428,18 @@ def _atomic_write_csv(df: pd.DataFrame, path: pathlib.Path) -> None:
     if path.exists():
         raise FileExistsError(f"revision 文件已存在，禁止覆盖: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
-    import tempfile
-
     fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp", prefix=f".{path.stem}.")
     import os
 
-    try:
-        df.to_csv(tmp_name, index=False, encoding="utf-8-sig")
-    finally:
-        os.close(fd)
     tmp_path = pathlib.Path(tmp_name)
-    if path.exists():
+    os.close(fd)
+    try:
+        df.to_csv(tmp_path, index=False, encoding="utf-8-sig")
+        if path.exists():
+            raise FileExistsError(f"revision 文件已存在，禁止覆盖: {path}")
+        tmp_path.replace(path)
+    finally:
         tmp_path.unlink(missing_ok=True)
-        raise FileExistsError(f"revision 文件已存在，禁止覆盖: {path}")
-    tmp_path.replace(path)
 
 
 def _load_revision_pointer(dataset_id: str, table_name: str) -> dict:
@@ -551,6 +543,10 @@ def load_table_revision(
                 ptr = _lazy_init_r1(dataset_id, table_name)
         _validate_pointer(ptr, dataset_id, table_name)
 
+    return _read_table_revision(dataset_id, table_name, ptr, revision)
+
+
+def _read_table_revision(dataset_id: str, table_name: str, ptr: dict, revision: int | None) -> tuple[pd.DataFrame, dict]:
     if revision is None:
         revision = int(ptr["latest_revision"])
 
@@ -581,7 +577,28 @@ def load_table_revision(
     return df, rev_info
 
 
-def _lazy_init_r1(dataset_id: str, table_name: str) -> dict:
+def read_structured_table(dataset_id: str, table_name: str) -> tuple[pd.DataFrame, dict]:
+    """Read the current named table without initializing a revision."""
+    base = _table_base(dataset_id, table_name)
+    if not (base.parent / "meta.json").is_file():
+        raise FileNotFoundError(f"数据集未登记: {dataset_id}")
+    if pointer := _load_revision_pointer(dataset_id, table_name):
+        return _read_table_revision(dataset_id, table_name, pointer, revision=None)
+
+    contents = (base / f"{table_name}.csv").read_bytes()
+    return pd.read_csv(io.BytesIO(contents), dtype=str), {
+        "revision": None,
+        "sha256": hashlib.sha256(contents).hexdigest(),
+    }
+
+
+def _lazy_init_r1(
+    dataset_id: str,
+    table_name: str,
+    df: pd.DataFrame | None = None,
+    *,
+    publish: bool = True,
+) -> dict:
     """指针缺失时，将平铺兼容 CSV 复制为权威 r1 并创建指针。
 
     必须在 _table_revision_lock 内调用（load_table_revision 已加锁）。
@@ -594,7 +611,8 @@ def _lazy_init_r1(dataset_id: str, table_name: str) -> dict:
     rev_dir = base / table_name
     rev_dir.mkdir(parents=True, exist_ok=True)
     r1_path = rev_dir / "r1.csv"
-    df = pd.read_csv(flat_path, dtype=str)
+    if df is None:
+        df = pd.read_csv(flat_path, dtype=str)
     _atomic_write_csv(df, r1_path)  # 已存在则拒绝覆盖
 
     ptr = {
@@ -614,7 +632,8 @@ def _lazy_init_r1(dataset_id: str, table_name: str) -> dict:
             }
         },
     }
-    _atomic_write_text(_revision_pointer_path(dataset_id, table_name), json.dumps(ptr, ensure_ascii=False, indent=2))
+    if publish:
+        _atomic_write_text(_revision_pointer_path(dataset_id, table_name), json.dumps(ptr, ensure_ascii=False, indent=2))
     return ptr
 
 
@@ -677,18 +696,33 @@ def save_table_revision(
         if int(expected_revision) != current_latest:
             raise ValueError(f"{table_name} 表 revision 冲突: 期望 {expected_revision}，当前 latest 为 {current_latest}；请重新 preview")
 
-        new_revision = current_latest + 1
-        rev_dir = _table_base(dataset_id, table_name) / table_name
-        rev_dir.mkdir(parents=True, exist_ok=True)
-        csv_path = rev_dir / f"r{new_revision}.csv"
-        _atomic_write_csv(df, csv_path)  # 已存在则拒绝覆盖
+        return _append_table_revision(dataset_id, table_name, ptr, df, reason, review_id, confirmation_id)
 
-        # 写入后回读校验
+
+def _append_table_revision(
+    dataset_id: str,
+    table_name: str,
+    pointer: dict,
+    df: pd.DataFrame,
+    reason: str,
+    review_id: str | None,
+    confirmation_id: str | None,
+    quarantine: dict | None = None,
+) -> dict:
+    """Append under the table lock and publish only after the artifacts exist."""
+    parent = pointer["latest_revision"]
+    parent_sha256 = pointer["revisions"][str(parent)]["sha256"]
+    revision = parent + 1
+    path = f"{table_name}/r{revision}.csv"
+    csv_path = _table_base(dataset_id, table_name) / path
+    _atomic_write_csv(df, csv_path)
+    try:
         written = pd.read_csv(csv_path, dtype=str)
-        rev_info = {
-            "revision": new_revision,
-            "path": f"{table_name}/r{new_revision}.csv",
-            "parent_revision": current_latest,
+        info = {
+            "revision": revision,
+            "path": path,
+            "parent_revision": parent,
+            "parent_sha256": parent_sha256,
             "sha256": _file_sha256(csv_path),
             "row_count": len(written),
             "columns": list(written.columns),
@@ -697,10 +731,103 @@ def save_table_revision(
             "confirmation_id": confirmation_id,
             "created_at": datetime.now(UTC).isoformat(),
         }
+        if quarantine is not None:
+            info["quarantine"] = quarantine
+        pointer["latest_revision"] = revision
+        pointer["revisions"][str(revision)] = info
+        _atomic_write_text(_revision_pointer_path(dataset_id, table_name), json.dumps(pointer, ensure_ascii=False, indent=2))
+    except Exception:
+        csv_path.unlink(missing_ok=True)
+        raise
+    return info
 
-        # 更新指针（原子）
-        ptr["latest_revision"] = new_revision
-        ptr.setdefault("revisions", {})[str(new_revision)] = rev_info
-        _atomic_write_text(_revision_pointer_path(dataset_id, table_name), json.dumps(ptr, ensure_ascii=False, indent=2))
 
-        return rev_info
+def _publish_quarantine(
+    dataset_id: str,
+    table_name: str,
+    parent_info: dict,
+    rows: pd.DataFrame,
+    confirmation_id: str,
+) -> dict:
+    quarantine_id = f"quarantined_{uuid.UUID(confirmation_id).hex}"
+    destination = repository_path(_DATASETS_DIR, quarantine_id)
+    revision_path = f"{table_name}/r1.csv"
+    relative_path = f"tables/{revision_path}"
+    with tempfile.TemporaryDirectory(prefix=".quarantine-", dir=destination.parent) as work:
+        staged = pathlib.Path(work) / quarantine_id
+        _atomic_write_csv(rows, staged / relative_path)
+        ref = {
+            "dataset_id": quarantine_id,
+            "table_name": table_name,
+            "path": relative_path,
+            "revision": 1,
+            "sha256": _file_sha256(staged / relative_path),
+            "row_count": len(rows),
+        }
+        metadata = {
+            **ref,
+            "source": "quarantined",
+            "parent_dataset_id": dataset_id,
+            "source_revision": parent_info["revision"],
+            "source_sha256": parent_info["sha256"],
+            "confirmation_id": confirmation_id,
+            "column_count": len(rows.columns),
+            "created_at": datetime.now(UTC).isoformat(),
+        }
+        revision = {
+            "path": revision_path,
+            "parent_revision": None,
+            "sha256": ref["sha256"],
+            "row_count": ref["row_count"],
+            "columns": list(rows.columns),
+            "confirmation_id": confirmation_id,
+            "reason": "quality_quarantine",
+            "created_at": metadata["created_at"],
+        }
+        pointer = {
+            "schema_version": 1,
+            "dataset_id": quarantine_id,
+            "table_name": table_name,
+            "latest_revision": 1,
+            "revisions": {"1": revision},
+        }
+        _atomic_write_text(staged / "tables" / f"{table_name}_revisions.json", json.dumps(pointer, ensure_ascii=False, indent=2))
+        _atomic_write_text(staged / "meta.json", json.dumps(metadata, ensure_ascii=False, indent=2))
+        staged.rename(destination)
+    return ref
+
+
+def save_structured_table_change(
+    dataset_id: str,
+    table_name: str,
+    df: pd.DataFrame,
+    *,
+    expected_revision: int | None,
+    expected_sha256: str,
+    reason: str,
+    confirmation_id: str,
+    isolated_rows: pd.DataFrame | None = None,
+) -> dict:
+    """Compare and write a confirmed table change and optional isolated rows."""
+    with _table_revision_lock(dataset_id, table_name):
+        original, source = read_structured_table(dataset_id, table_name)
+        if source["revision"] != expected_revision or source["sha256"] != expected_sha256:
+            raise ValueError("来源表版本或内容已变化，请重新预览。")
+
+        pointer = _load_revision_pointer(dataset_id, table_name)
+        bootstrapping = not pointer
+        if bootstrapping:
+            pointer = _lazy_init_r1(dataset_id, table_name, original, publish=False)
+        parent = pointer["revisions"][str(pointer["latest_revision"])]
+        quarantine = None
+        try:
+            if isolated_rows is not None:
+                parent_info = {**parent, "revision": pointer["latest_revision"]}
+                quarantine = _publish_quarantine(dataset_id, table_name, parent_info, isolated_rows, confirmation_id)
+            return _append_table_revision(dataset_id, table_name, pointer, df, reason, None, confirmation_id, quarantine)
+        except Exception:
+            if bootstrapping:
+                (_table_base(dataset_id, table_name) / table_name / "r1.csv").unlink(missing_ok=True)
+            if quarantine is not None:
+                shutil.rmtree(repository_path(_DATASETS_DIR, quarantine["dataset_id"]))
+            raise

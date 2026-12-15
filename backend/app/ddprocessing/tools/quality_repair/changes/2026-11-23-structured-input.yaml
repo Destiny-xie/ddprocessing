@@ -1,0 +1,88 @@
+schema_version: '1.2'
+change_id: 2026-11-23-quality-repair-structured-input
+tool_id: ddprocessing.run_quality_repair
+from_version: null
+to_version: 2.0.0
+change_type: major
+decision: new_major_version
+search_summary:
+  requested_goal: 修复和隔离改用单张标准表
+  main_candidates:
+  - name: run_quality_repair
+    source: feature_manifest.yaml
+    reason: 沿用动作、预览确认和公开名称。
+  - name: table revision repository
+    source: dataset_repository.py
+    reason: 复用读取和版本提交协议。
+  - name: existing repair and split operators
+    source: operators/repair.py; operators/split_dataframe.py
+    reason: 复用纯计算与拆分。
+  rejected_candidates:
+  - name: load_dataset
+    reason: 六表输入中的主表快照不能代表各类业务对象。
+  lifecycle_relations: []
+layering_decision:
+  boundary: tool
+  rationale: Core 编排既有算子；Adapter 绑定确认并提交仓储；Binding 注入 Agent 上下文。
+contract_snapshot_diff:
+  changed: true
+  details: 输入改为标准表；旧宽表与旧确认单需重新接入和预览。尚无批准快照。
+  evidence:
+  - tool.spec.yaml
+operator_impact:
+  changed: true
+  details: 复用现有低风险修复和行拆分算子；Tool Core 仅适配到目标行。
+  evidence:
+  - tool.spec.yaml
+caller_impact:
+  changed: true
+  details: 保留原 Tool 名与动作；新增可选 table_name，支持预览冻结的 row_ids。
+  evidence:
+  - tool.spec.yaml
+security_side_effect_impact:
+  changed: true
+  details: 表版本 CAS 与确认来源绑定；只在显式确认后更新数据。
+  evidence:
+  - tool.spec.yaml
+artifact_projection_impact:
+  changed: true
+  details: 新增表版本引用、修改行明细和隔离行数据集。
+  evidence:
+  - tool.spec.yaml
+tests:
+- id: portable_host_regression
+  status: passed
+  evidence:
+  - ../tests/test_portable_qc.py::test_portable_real_docx_to_qc_repair_quarantine_and_recheck
+  - ../tests/test_portable_qc.py::test_adapters_import_with_agent_frameworks_unavailable
+- id: structured_repair_toolnode
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_real_docx_qc_then_repair_and_recheck
+  - tests/test_structured_repair.py::test_geology_repair_uses_sorted_neighbors_and_updates_thickness
+  - tests/test_structured_repair.py::test_duplicate_intervals_patch_by_row_id_and_reconfirm_overrides
+  - tests/test_structured_repair.py::test_quarantine_pins_rows_and_preserves_registered_isolated_data
+- id: structured_repair_failures
+  status: passed
+  evidence:
+  - tests/test_structured_repair.py::test_missing_unknown_and_mixed_table_selections_are_blocked
+  - tests/test_structured_repair.py::test_stale_flat_and_revision_sources_are_rejected_without_writes
+  - tests/test_structured_repair.py::test_quarantine_commit_failure_rolls_back_published_rows_and_can_retry
+  - tests/test_structured_repair.py::test_concurrent_confirmation_commits_only_once
+- id: deployed_agent_caller_and_release
+  status: not_run
+  evidence: []
+migration:
+  required: true
+  steps:
+  - 新版接入后重新预览；每次选一张表。
+  - 跳过修复项或自定义样长后确认新预览；直接确认则沿用原预览。
+rollback:
+  possible: true
+  steps:
+  - 通过前一表 revision 人工恢复。
+owner: ddprocessing
+pending_approvals:
+- Owner 复核输入兼容性、测斜角约定、审批及部署回归。
+notes:
+- 候选实现决策为 new_major_version；批准前发布验收 BLOCKED。

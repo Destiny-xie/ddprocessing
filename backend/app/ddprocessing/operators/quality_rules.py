@@ -24,6 +24,12 @@ from app.ddprocessing.schemas.quality import (
 )
 
 
+class ContractError(ValueError):
+    """A structured QC operator received an invalid input contract."""
+
+    error_code = "QC_OPERATOR_INPUT_INVALID"
+
+
 def detect_sample_length_mismatch(df: pd.DataFrame, tolerance_m: float = 0.01) -> list[QualityIssue]:
     """检测样长与深度区间计算值不一致的行（SAMPLE_LENGTH_001）。
 
@@ -215,7 +221,10 @@ def detect_length_inconsistency(df: pd.DataFrame, tolerance_m: float = 0.05) -> 
         d3 = pd.Series(dtype=float)
 
     merged = pd.concat([d1, d2, d3], axis=1).dropna(how="all")
+    return _compare_hole_lengths(merged, tolerance_m)
 
+
+def _compare_hole_lengths(merged: pd.DataFrame, tolerance_m: float) -> list[QualityIssue]:
     issues: list[QualityIssue] = []
     for hole_id, row in merged.iterrows():
         vals = {

@@ -3,6 +3,52 @@
   "generated_by": "toolcheck",
   "tools": [
     {
+      "tool_id": "ddprocessing.run_quality_check",
+      "version": "2.0.0",
+      "business_goal": "执行全部钻孔质控规则并保存分级报告",
+      "lifecycle": "experimental",
+      "risk_tier": "medium",
+      "capabilities": [
+        "artifact_producing",
+        "explicit_state_handle",
+        "external_io",
+        "mutating",
+        "scientific_domain",
+        "untrusted_external_content"
+      ],
+      "path": "backend/app/ddprocessing/tools/quality_check"
+    },
+    {
+      "tool_id": "ddprocessing.run_quality_repair",
+      "version": "2.0.0",
+      "business_goal": "预览并确认标准钻孔表的一次修复或行隔离，支持标记重传。",
+      "lifecycle": "experimental",
+      "risk_tier": "medium",
+      "capabilities": [
+        "artifact_producing",
+        "explicit_state_handle",
+        "external_io",
+        "mutating",
+        "scientific_domain",
+        "untrusted_external_content"
+      ],
+      "path": "backend/app/ddprocessing/tools/quality_repair"
+    },
+    {
+      "tool_id": "ddprocessing.run_single_quality_check",
+      "version": "2.0.0",
+      "business_goal": "按指定规则运行钻孔质控并返回明细",
+      "lifecycle": "experimental",
+      "risk_tier": "medium",
+      "capabilities": [
+        "explicit_state_handle",
+        "external_io",
+        "scientific_domain",
+        "untrusted_external_content"
+      ],
+      "path": "backend/app/ddprocessing/tools/single_quality_check"
+    },
+    {
       "tool_id": "ddprocessing.run_terminology_normalization",
       "version": "0.2.0",
       "business_goal": "Preview and, after explicit confirmation, persist terminology-normalized geological text by writing a new immutable revision of the geology_interval table, without overwriting source fields.",
@@ -14,7 +60,7 @@
         "external_io",
         "mutating"
       ],
-      "path": "backend\\app\\ddprocessing\\tools\\terminology_normalization"
+      "path": "backend/app/ddprocessing/tools/terminology_normalization"
     }
   ]
 }

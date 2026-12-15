@@ -1,0 +1,40 @@
+# GENERATED — 由 opcheck 产出，请勿手工编辑（OP-GOV-004）。
+schema_version: 1
+operator_id: ddprocessing.structured_length_check
+version: 0.1.0
+implementation:
+  source_files:
+  - backend/app/ddprocessing/operators/structured_length_check/__init__.py
+  - backend/app/ddprocessing/operators/structured_length_check/operator.py
+  source_hashes:
+  - path: backend/app/ddprocessing/operators/structured_length_check/__init__.py
+    sha256: 771f0766e485fc81ec090ad0d66891a636769e648c8471ae7bc8d3c5d7d2b730
+  - path: backend/app/ddprocessing/operators/structured_length_check/operator.py
+    sha256: adfda495792033cf00b57ed2650e51277da3e084f603c32a91f172bf70e59bc5
+  imports:
+  - app.ddprocessing.operators.quality_rules
+  - app.ddprocessing.schemas.quality
+  - math
+  - numpy
+  - operator
+  - pandas
+  discovered_callables:
+  - name: detect_structured_length_inconsistency
+    kind: function
+    args:
+    - hole_record
+    - survey_record
+    - sample_assay
+    - tolerance_m
+    lineno: 18
+    path: backend/app/ddprocessing/operators/structured_length_check/operator.py
+  declared_public_symbol: detect_structured_length_inconsistency
+  public_symbol_found: true
+  public_symbol_locations:
+  - backend/app/ddprocessing/operators/structured_length_check/operator.py:18
+  adapter: null
+  import_path: null
+derived_capabilities:
+- numeric
+- scientific_domain
+operator_calls: []

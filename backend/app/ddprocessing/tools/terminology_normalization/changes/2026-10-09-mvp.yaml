@@ -3,17 +3,16 @@ change_id: terminology-normalization-tool-v2-revision-2026-10-14
 tool_id: ddprocessing.run_terminology_normalization
 from_version: 0.1.0
 to_version: 0.2.0
-change_type: major_version
+change_type: major
 decision: new_major_version
 search_summary:
   requested_goal: Migrate terminology normalization persistence from root dataset versions (vN.csv) to geology_interval table revisions.
-  rationale: >
-    Root vN.csv is a legacy compatibility view. Terminology normalization
-    must bind explicitly to the geology_interval table so that flat legacy
-    copies and authoritative table revisions do not diverge.
   main_candidates:
     - path: backend/app/ddprocessing/tools/terminology_normalization/binding.py
       finding: Existing 0.1.0 MVP writes root vN.csv via save_dataset_snapshot and updates active_dataset_version.
+  rejected_candidates:
+    - name: Root-wide dataset snapshots
+      reason: A geology text update applies to a single named table.
   lifecycle_relations:
     - 0.1.0 is the MVP baseline; 0.2.0 changes persistence target, result fields, confirmation binding, and state side-effects.
     - run_lexicon_management(action=apply) is now marked deprecated in favor of this Tool.
@@ -64,6 +63,11 @@ artifact_projection_impact:
     Review stores source_table/source_revision/source_artifact_hash + applied_revision/applied_artifact_hash.
   evidence: [tests/test_binding.py, tests/test_core.py]
 tests:
+  - id: portable_host_regression
+    status: passed
+    evidence:
+      - ../tests/test_portable_qc.py::test_portable_real_docx_to_qc_repair_quarantine_and_recheck
+      - ../tests/test_portable_qc.py::test_adapters_import_with_agent_frameworks_unavailable
   - id: terminology-tool-suite
     status: passed
     evidence: [52 tests passed (operator 20 + tool core 13 + tool binding 18 + ingestion integration 1)]
@@ -72,9 +76,6 @@ migration:
   steps: []
 rollback:
   possible: false
-  note: >
-    Automated rollback is NOT supported in this version. Manual recovery is possible
-    by re-pointing the revision pointer to a prior latest_revision by hand.
   steps:
     - Manually revert the revision pointer to the prior latest_revision.
 owner: ddprocessing

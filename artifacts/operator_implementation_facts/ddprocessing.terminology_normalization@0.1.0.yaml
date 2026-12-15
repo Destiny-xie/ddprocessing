@@ -4,12 +4,12 @@ operator_id: ddprocessing.terminology_normalization
 version: 0.1.0
 implementation:
   source_files:
-  - backend\app\ddprocessing\operators\terminology_normalization\__init__.py
-  - backend\app\ddprocessing\operators\terminology_normalization\operator.py
+  - backend/app/ddprocessing/operators/terminology_normalization/__init__.py
+  - backend/app/ddprocessing/operators/terminology_normalization/operator.py
   source_hashes:
-  - path: backend\app\ddprocessing\operators\terminology_normalization\__init__.py
+  - path: backend/app/ddprocessing/operators/terminology_normalization/__init__.py
     sha256: beeab35db35609b3d03e150b5c9de0813c62ab6301540a4f91aed26b405a0ea8
-  - path: backend\app\ddprocessing\operators\terminology_normalization\operator.py
+  - path: backend/app/ddprocessing/operators/terminology_normalization/operator.py
     sha256: 0b90fc10cc5269443bce49bc083c316957f2e7bafbf5b40f18c84ee9617fe83b
   imports:
   - __future__
@@ -24,58 +24,58 @@ implementation:
     kind: class
     args: []
     lineno: 17
-    path: backend\app\ddprocessing\operators\terminology_normalization\operator.py
+    path: backend/app/ddprocessing/operators/terminology_normalization/operator.py
   - name: LexiconEntry
     kind: class
     args: []
     lineno: 24
-    path: backend\app\ddprocessing\operators\terminology_normalization\operator.py
+    path: backend/app/ddprocessing/operators/terminology_normalization/operator.py
   - name: TerminologyChange
     kind: class
     args: []
     lineno: 33
-    path: backend\app\ddprocessing\operators\terminology_normalization\operator.py
+    path: backend/app/ddprocessing/operators/terminology_normalization/operator.py
   - name: NormalizedText
     kind: class
     args: []
     lineno: 44
-    path: backend\app\ddprocessing\operators\terminology_normalization\operator.py
+    path: backend/app/ddprocessing/operators/terminology_normalization/operator.py
   - name: _surface_normalize
     kind: function
     args:
     - value
     lineno: 51
-    path: backend\app\ddprocessing\operators\terminology_normalization\operator.py
+    path: backend/app/ddprocessing/operators/terminology_normalization/operator.py
   - name: prepare_lexicon_entries
     kind: function
     args:
     - domain_mappings
     lineno: 63
-    path: backend\app\ddprocessing\operators\terminology_normalization\operator.py
+    path: backend/app/ddprocessing/operators/terminology_normalization/operator.py
   - name: normalize_text
     kind: function
     args:
     - value
     - entries
     lineno: 91
-    path: backend\app\ddprocessing\operators\terminology_normalization\operator.py
+    path: backend/app/ddprocessing/operators/terminology_normalization/operator.py
   - name: lexicon_fingerprint
     kind: function
     args:
     - entries
     lineno: 144
-    path: backend\app\ddprocessing\operators\terminology_normalization\operator.py
+    path: backend/app/ddprocessing/operators/terminology_normalization/operator.py
   - name: source_rows_fingerprint
     kind: function
     args:
     - rows
     - fields
     lineno: 152
-    path: backend\app\ddprocessing\operators\terminology_normalization\operator.py
+    path: backend/app/ddprocessing/operators/terminology_normalization/operator.py
   declared_public_symbol: normalize_text
   public_symbol_found: true
   public_symbol_locations:
-  - backend\app\ddprocessing\operators\terminology_normalization\operator.py:91
+  - backend/app/ddprocessing/operators/terminology_normalization/operator.py:91
   adapter: null
   import_path: null
 derived_capabilities: []

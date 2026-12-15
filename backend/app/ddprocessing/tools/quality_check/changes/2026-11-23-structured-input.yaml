@@ -1,0 +1,79 @@
+schema_version: '1.2'
+change_id: 2026-11-23-quality_check
+tool_id: ddprocessing.run_quality_check
+from_version: null
+to_version: 2.0.0
+change_type: major
+decision: new_major_version
+search_summary:
+  requested_goal: 按规则读取新版结构化表
+  main_candidates:
+  - name: 现有 QC 入口和检测算子
+    source: feature_manifest.yaml
+    reason: 保留检测规则及调用入口。
+  - name: 表级 revision 仓储
+    source: dataset_repository.py
+    reason: 各规则只读取所需表并取得来源版本及哈希。
+  rejected_candidates:
+  - name: load_dataset
+    source: dataset_repository.py
+    reason: 根级主表副本无法代表规则所需的结构化数据来源。
+  lifecycle_relations: []
+layering_decision:
+  boundary: tool
+  rationale: 共享 Core 编排检测；Adapter 处理输入表和报告 I/O；纯检测由 Operator 执行。
+contract_snapshot_diff:
+  changed: true
+  details: 新版数据接入登记六张表，旧入口读取 vN.csv 且省略 ID 会读取测试宽表。 候选要求结构化输入；无历史 approved snapshot。
+  evidence:
+  - feature_manifest.yaml
+  - tool.spec.yaml
+operator_impact:
+  changed: true
+  details: 继续复用单表 QC 算子，测斜角和三表孔长改用原生结构化入口。
+  evidence:
+  - quality_check/core.py
+caller_impact:
+  changed: true
+  details: 保留 Tool 名、成功结果键和 Python 导入路径；调用方需准备结构化数据集。
+  evidence:
+  - tools/__init__.py
+security_side_effect_impact:
+  changed: true
+  details: 无宽表或 fixture 回退。校验注册 ID，表读取与数据写入分离。
+  evidence:
+  - quality_check/adapter.py
+artifact_projection_impact:
+  changed: true
+  details: 每规则记录来源表与执行状态。
+  evidence:
+  - schemas/quality.py
+tests:
+- id: portable_host_regression
+  status: passed
+  evidence:
+  - ../tests/test_portable_qc.py::test_portable_real_docx_to_qc_repair_quarantine_and_recheck
+  - ../tests/test_portable_qc.py::test_adapters_import_with_agent_frameworks_unavailable
+- id: structured_quality_regression
+  status: passed
+  evidence:
+  - quality_check/tests/test_binding.py::test_selective_read_uses_state_and_only_required_table
+  - quality_check/tests/test_binding.py::test_real_ingestion_full_and_single_qc_share_results_and_persist_lineage
+  - quality_check/tests/test_binding.py::test_invalid_request_cannot_select_fixture_or_use_invalid_tolerance
+- id: agent_runtime_and_release
+  status: not_run
+  evidence: []
+migration:
+  required: true
+  steps:
+  - 通过 run_data_ingestion 注册数据；传该 ID 或由运行时注入 active_dataset_id。
+rollback:
+  possible: true
+  steps:
+  - 回退这两个调用入口及契约，已保存的 QC 报告仍可读取。
+owner: ddprocessing
+pending_approvals:
+- Owner 复核输入兼容性、测斜角约定、审批及部署回归。
+notes:
+- 'Verification Result: BLOCKED'
+- 层级发布决策 blocked；实现候选采用 new_major_version。

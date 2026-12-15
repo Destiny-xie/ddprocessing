@@ -39,6 +39,10 @@ tool_spec:
   - No normalized_* parallel columns are persisted; audit is carried by TerminologyFieldChange
     (before/after/changes).
   invariants:
+  - Portable calls use a host-provided workspace, conversation and optional active
+    dataset reference.
+  - Portable apply requires a host-approved preview ID and the same conversation as
+    the preview.
   - Apply cannot execute without a matching unconsumed confirmation bound to table_name,
     source_revision, source_artifact_hash, and fingerprints.
   - latest table revision must equal the previewed source_revision at apply time.
@@ -64,11 +68,6 @@ tool_spec:
     mode: informational
     description: Replacement counts are review evidence, not an automatic quality
       gate.
-  invariants_note: 'Apply writes a new immutable geology_interval revision whose rock_name/description
-    text columns are updated in place. Original content remains in the prior revision.
-    No normalized_* parallel columns are persisted; audit is carried by TerminologyFieldChange.
-
-    '
   resource_access:
     reads:
     - resource: tables/geology_interval_revisions.json (revision pointer)

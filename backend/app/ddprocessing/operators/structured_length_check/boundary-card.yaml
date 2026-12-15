@@ -1,0 +1,47 @@
+schema_version: 1
+candidate_name: ddprocessing.structured_length_check
+requested_by: ddprocessing
+calculation_goal: 按孔比较三张标准表的采样最大终深、终孔深、测斜最大终深。
+non_goals: []
+applicability:
+- 标准钻孔数据表已加载到内存
+unsupported_cases: []
+inputs_summary: hole_record、survey_record、sample_assay
+outputs_summary: 异常列表与未覆盖孔号。异常保留贡献最大值或终孔深的来源行 ID。 返回 comparable 表示存在三值齐全的孔。
+why_not_private_helper: 两个 QC 入口共享并可独立验证。
+why_not_compose_in_tool: 输入是内存表，逐段/逐孔计算在 Operator 层。
+independent_contract_value: 显式表结构、数值约定和异常定位。
+independent_test_value: tests/test_length.py
+independent_evolution_or_governance_value: 输入列、边界值和输出来源行可以独立比较。
+external_io_required: false
+user_or_session_context_required: false
+workflow_or_business_decision_required: false
+fixed_algorithm_whole: true
+manifest_candidates:
+- operator_ref: operators/quality_rules.py
+  relation: similar
+  decision: exclude
+  reason: 旧公开入口以宽表为输入。
+proposed_classification:
+  visibility: public
+  scope: domain
+  lifecycle_candidate: experimental
+  risk_tier: standard
+state_mode: stateless_compute | state_fit | state_transform | state_update | state_accumulate
+  | state_finalize
+alias_summary: 输入是只读 DataFrame。
+randomness_summary: 确定性
+execution_summary: Python CPU
+owner_candidate: ddprocessing
+decision: new_operator
+operator_dependencies: []
+caller_impact:
+  existing_tools:
+  - run_quality_check
+  - run_single_quality_check
+  migration_required: true
+  migration_summary: 通过共享 QC Core 使用标准输入。
+open_questions: []
+blocking_evidence: []
+required_approvals:
+- 领域 Owner 独立复核与发布审批

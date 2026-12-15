@@ -1,24 +1,32 @@
-"""
-DDProcessing Agent 工具集合。
+"""Drillhole business tools and lazy compatibility exports for DeerFlow."""
 
-这里的函数面向 Agent 暴露，粒度应是稳定的业务动作，而不是过细的底层算法函数。
-"""
+from importlib import import_module
+from sys import modules
+from types import ModuleType
 
-# 新架构工具
-from app.ddprocessing.tools.run_data_ingestion import run_data_ingestion
-from app.ddprocessing.tools.run_feature_scoring import run_feature_scoring
-from app.ddprocessing.tools.run_lexicon_management import run_lexicon_management
-from app.ddprocessing.tools.run_quality_check import run_quality_check
-from app.ddprocessing.tools.run_quality_repair import run_quality_repair
-from app.ddprocessing.tools.run_single_quality_check import run_single_quality_check
-from app.ddprocessing.tools.terminology_normalization import run_terminology_normalization
+_BINDINGS = {
+    "run_data_ingestion": ".run_data_ingestion",
+    "run_feature_scoring": ".run_feature_scoring",
+    "run_lexicon_management": ".run_lexicon_management",
+    "run_quality_check": ".run_quality_check",
+    "run_quality_repair": ".run_quality_repair",
+    "run_single_quality_check": ".run_single_quality_check",
+    "run_terminology_normalization": ".terminology_normalization",
+}
 
-__all__ = [
-    "run_quality_check",
-    "run_single_quality_check",
-    "run_quality_repair",
-    "run_feature_scoring",
-    "run_lexicon_management",
-    "run_data_ingestion",
-    "run_terminology_normalization",
-]
+__all__ = list(_BINDINGS)
+
+
+class _ToolPackage(ModuleType):
+    def __getattribute__(self, name: str):
+        if name not in _BINDINGS:
+            return super().__getattribute__(name)
+        value = vars(self).get(name)
+        # Importing a same-named compatibility submodule can replace its package export.
+        if value is None or isinstance(value, ModuleType):
+            value = getattr(import_module(_BINDINGS[name], __name__), name)
+            setattr(self, name, value)
+        return value
+
+
+modules[__name__].__class__ = _ToolPackage

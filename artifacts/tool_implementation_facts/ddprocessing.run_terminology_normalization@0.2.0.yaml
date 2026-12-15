@@ -4,8 +4,8 @@ tool_id: ddprocessing.run_terminology_normalization
 version: 0.2.0
 implementation:
   core:
-  - path: backend\app\ddprocessing\tools\terminology_normalization\core.py
-    sha256: 0da3c9b3d063103a9d32049182221be182a662e76e5d6c6003316d4ab2bb1755
+  - path: backend/app/ddprocessing/tools/terminology_normalization/core.py
+    sha256: 4d1445640f462acb4fcd6b359d181131c770e91b0aad4bd83c82edc3c22d56d6
     imports:
     - __future__
     - app.ddprocessing.operators.terminology_normalization
@@ -46,7 +46,6 @@ implementation:
     - output_values.get
     - pd.isna
     - raw.encode
-    - row.get
     - row_changes.extend
     - row_idx.get
     - set
@@ -63,10 +62,9 @@ implementation:
     - apply_review_fields
     - build_terminology_review
     - current_source_fingerprint
-  adapter: []
-  binding:
-  - path: backend\app\ddprocessing\tools\terminology_normalization\binding.py
-    sha256: 8f5cf598b4d3ee2140abad5df45c4c755554bf38c5be7e8c2caa2dd0aefdbb90
+  adapter:
+  - path: backend/app/ddprocessing/tools/terminology_normalization/adapter.py
+    sha256: 612552f6484cacefabcf02286dc4dc9dce4db080bc7ebe84fa024f3e8a74cd2f
     imports:
     - __future__
     - app.ddprocessing.operators.terminology_normalization
@@ -75,38 +73,35 @@ implementation:
     - app.ddprocessing.repositories.lexicon_repository
     - app.ddprocessing.repositories.terminology_review_repository
     - app.ddprocessing.schemas.common
-    - app.ddprocessing.utils.dataset_utils
+    - app.ddprocessing.tools.runtime
     - core
     - datetime
-    - deerflow.tools.types
-    - json
-    - langchain.tools
-    - langchain_core.messages
-    - langchain_core.tools
-    - langgraph.types
-    - typing
     - uuid
     calls:
-    - Command
     - PendingConfirmation
-    - ToolMessage
+    - ToolResult
     - ValueError
+    - _apply
     - _load_entries
-    - _message
+    - _read_source
+    - _result
     - _write_fingerprint
     - any
     - apply_review_fields
     - build_terminology_review
     - change.model_dump
+    - confirmation_lock
     - consume_confirmation
+    - context.require_confirmation
+    - context.resolve_dataset_id
+    - context.storage
     - current_source_fingerprint
     - datetime.now
     - dict.fromkeys
+    - execute_normalization
     - expected_binding.items
     - fc.model_dump
     - int
-    - isinstance
-    - json.dumps
     - len
     - list
     - load_confirmation
@@ -116,7 +111,7 @@ implementation:
     - mark_terminology_review_applied
     - pending.preview_payload.get
     - prepare_lexicon_entries
-    - resolve_dataset_id
+    - read_structured_table
     - samples.append
     - save_confirmation
     - save_table_revision
@@ -126,11 +121,36 @@ implementation:
     - str
     - uuid.uuid4
     symbols:
+    - _apply
     - _load_entries
-    - _message
+    - _read_source
+    - _result
+    - execute_normalization
+    - run
+  binding:
+  - path: backend/app/ddprocessing/tools/terminology_normalization/binding.py
+    sha256: 167077c0cac7a6f201b7ec5c64798b4f6a150a9bdef1a019ae0972fef77e6a53
+    imports:
+    - adapter
+    - app.ddprocessing.utils.dataset_utils
+    - deerflow.tools.types
+    - json
+    - langchain.tools
+    - langchain_core.messages
+    - langchain_core.tools
+    - langgraph.types
+    - typing
+    calls:
+    - Command
+    - ToolMessage
+    - execute_normalization
+    - json.dumps
+    - resolve_dataset_id
+    symbols:
     - run_terminology_normalization
 all_imports:
 - __future__
+- adapter
 - app.ddprocessing.operators.terminology_normalization
 - app.ddprocessing.repositories.confirmation_repository
 - app.ddprocessing.repositories.dataset_repository
@@ -138,6 +158,7 @@ all_imports:
 - app.ddprocessing.repositories.terminology_review_repository
 - app.ddprocessing.schemas.common
 - app.ddprocessing.schemas.terminology
+- app.ddprocessing.tools.runtime
 - app.ddprocessing.utils.dataset_utils
 - collections
 - core

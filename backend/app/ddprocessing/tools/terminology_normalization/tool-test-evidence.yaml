@@ -1,8 +1,13 @@
 schema_version: "1.0"
 tool_id: ddprocessing.run_terminology_normalization
 tool_version: 0.2.0
-result: pass
+result: incomplete
 tests:
+  - id: portable_host_regression
+    status: passed
+    evidence:
+      - ../tests/test_portable_qc.py::test_portable_real_docx_to_qc_repair_quarantine_and_recheck
+      - ../tests/test_portable_qc.py::test_adapters_import_with_agent_frameworks_unavailable
   - id: request_schema
     status: passed
     evidence: [binding.py typed Tool signature]
@@ -99,13 +104,16 @@ tests:
   - id: invalid_state
     status: passed
     evidence: [review status must be ready; corrupt pointer fails closed]
+  - id: real_caller_contract_regression
+    status: passed
+    evidence: [../tests/test_portable_qc.py::test_legacy_toolnode_terminology_preserves_intake_state]
 callers:
-  - caller: terminology-normalization skill
+  - caller: DeerFlow terminology Tool binding
     status: passed
-    evidence: [skills/custom/ddprocessing/terminology-normalization/SKILL.md]
-  - caller: DDProcessing Agent profile
-    status: passed
-    evidence: [backend/ddprocessing_agent/profile_assets/config.yaml]
+    evidence: [../tests/test_portable_qc.py::test_legacy_toolnode_terminology_preserves_intake_state]
+  - caller: tianshu-lite production runtime
+    status: not_run
+    evidence: []
 open_gaps:
   - Human approval of the experimental public Tool remains pending.
   - Rollback is manual recovery only (revert revision pointer by hand); no automated rollback Tool.
