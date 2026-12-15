@@ -151,7 +151,7 @@ class TestSplitDataframe:
     def test_missing_row_id_column(self):
         """缺少 row_id 列时抛出 ValueError."""
         df = pd.DataFrame({"hole_id": ["ZK001"]})
-        with pytest.raises(ValueError, match="missing row_id"):
+        with pytest.raises(ValueError, match="缺少 row_id 列"):
             split_dataframe(df, ["r1"])
 
     def test_input_not_mutated(self):

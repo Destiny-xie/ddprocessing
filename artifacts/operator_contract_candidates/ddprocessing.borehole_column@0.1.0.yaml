@@ -1,0 +1,135 @@
+# GENERATED — 由 opcheck 产出，请勿手工编辑（OP-GOV-004）。
+schema_version: 1
+operator_id: ddprocessing.borehole_column
+version: 0.1.0
+contract:
+  goal: 将已加载的单孔标准表整理成按深度对齐、保留来源行的独立绘图数据。
+  non_goals:
+  - 聚合或补造样品、修复深度区间、渲染图件或读写文件。
+  applicable_when:
+  - 标准钻孔数据表已加载到内存
+  not_applicable_when: []
+  inputs:
+    type: Mapping[str, pandas.DataFrame]
+    schema:
+      hole_record: 按标准表列映射
+      geology_interval: 按标准表列映射
+      sample_assay: 按标准表列映射
+      survey_record: 按标准表列映射
+      hole_structure: 按标准表列映射
+    required_fields:
+    - hole_record.row_id
+    - hole_record.hole_id
+    - hole_record.total_depth
+    - 各已提供区间表的 row_id、hole_id、from_depth、to_depth 以及相应标识列或测段字段
+    allowed_fields: []
+    invalid_and_missing_rules:
+    - 孔口须有唯一孔号、来源行和正有限终孔深。缺少可选表或值保留缺项。
+    - 无效区间、缺失或重复行 ID 不参与绘图并返回诊断；有效区间原样保留。不同栏独立按深度排序。
+    units: m
+    crs: null
+    time_semantics: null
+  parameters:
+    type: object
+    schema:
+      hole_id: 非空精确孔号
+      elements: 显式元素顺序或空值
+    defaults: {}
+    inference_rules:
+    - elements 未指定时使用 sample_assay 除基础列外的元素列，保持原列顺序。
+  outputs:
+    type: BoreholeColumn
+    schema:
+      collar: 单孔孔口与属性
+      tracks: 地质、采样、测斜、孔结构
+      elements: 绘制元素
+      diagnostics: 结构化诊断
+    result_semantics: 深度单位米；每条有效区间保留原始边界和 row_id；化验保留原记录和检出限文本。共享绘图最大深度为声明终孔深和有效区间终深的最大值。
+    ordering: 各栏按起深、终深、行 ID 升序；元素按请求或源表列顺序。
+    comparison: 逐字段
+  aliasing:
+    mutates_inputs: false
+    output_owns_memory: true
+    output_is_view: false
+    shares_memory_with: []
+    in_place_supported: false
+  errors:
+  - type: ContractError
+    error_code: COLUMN_INPUT_INVALID
+    when: 选中孔口不唯一、缺有效终深或提供的表列结构不完整。
+  - type: ContractError
+    error_code: COLUMN_HOLE_NOT_FOUND
+    when: 孔口表没有指定孔号。
+  state:
+    mode: stateless_compute
+    state_schema_version: null
+    preconditions: []
+    transition_semantics: ''
+    persistent: false
+    supported_schema_versions: []
+    metadata:
+      required_fields:
+      - operator_id
+      - operator_major_version
+      - state_schema_version
+      - source_or_content_hash
+      model_or_dependency_versions: []
+      rng_metadata: null
+      domain_profile_versions: []
+    trusted_formats: []
+    untrusted_format_policy: reject
+    failure_atomicity: old_state_unchanged
+    state_aliasing: independent
+  reproducibility:
+    level: deterministic_exact
+    scope: 相同输入和参数
+    tolerance: null
+  randomness:
+    mode: deterministic
+    source: none
+    consumes_rng_state: false
+    thread_safe: true
+    cross_device_guarantee: none
+  execution_profile:
+    backend: python
+    dependency_profile: default
+    device: cpu
+    precision: default
+    concurrency: stateless_thread_safe
+    internal_parallelism: none
+    optional_dependencies: []
+    resource_limits: {}
+  dependencies:
+    operators: []
+    third_party:
+    - package: pandas
+      version_range: '>=2,<4'
+      purpose: 切片和处理标准表中的缺失值
+      license: BSD-3-Clause
+      alternative: 逐行 Python 记录
+    - package: pydantic
+      version_range: '>=2,<3'
+      purpose: 结构化结果模型和有限数校验
+      license: MIT
+      alternative: 标准库数据类
+  capabilities:
+    numeric: true
+    tensor: false
+    stochastic: false
+    supports_gpu: false
+    scientific_domain: true
+    resource_intensive: false
+    in_place: false
+    streaming: false
+    model_based: false
+  domain_profiles: []
+  diagnostics:
+    schema:
+      code: 结构化代码
+      table: 标准表名
+      row_ids: 来源行标识
+      values: 缺失元素或边界信息
+public_api:
+  public_symbol: build_borehole_column
+  invocation_protocol: Python typed function
+  result_protocol: BoreholeColumn

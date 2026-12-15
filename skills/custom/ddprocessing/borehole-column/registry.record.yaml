@@ -1,0 +1,15 @@
+schema_version: '1.0'
+skill_id: ddprocessing.borehole_column
+version: 0.1.0
+entrypoint_name: borehole-column
+visibility: public
+scope: domain
+domain: geological-data-processing
+lifecycle: experimental
+risk_tier: low
+owner: ddprocessing
+approval:
+  status: pending
+  approved_by: null
+  approved_at: null
+replaced_by: null

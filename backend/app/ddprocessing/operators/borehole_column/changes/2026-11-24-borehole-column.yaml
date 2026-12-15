@@ -1,0 +1,82 @@
+schema_version: 1
+change_id: 2026-11-24-borehole-column
+date: '2026-11-24'
+author: Codex
+operator_ref: ddprocessing.borehole_column@0.1.0
+change_type: new_operator
+request:
+  requirement: 根据结构化数据集生成一口钻孔的综合柱状图。
+  computation_target: 将已加载的单孔标准表整理成按深度对齐、保留来源行的独立绘图数据。
+  non_goals: &id001
+  - 聚合或补造样品、修复深度区间、渲染图件或读写文件。
+discovery:
+  semantic_queries:
+  - 单孔综合柱状图、岩性深度频数、标准表分层
+  scope_filters: []
+  query_scope:
+  - artifacts/operator_manifest.json
+  - operators/charting.py
+  - docs/ARCHITECTURE_PROGRAM_DATASET_BUNDLE.md
+  - ZuanKong_web_demo/src/components/charts/ColumnChart.vue
+  major_candidates:
+  - operator_ref: operators/charting.py
+    decision: exclude
+    reason: 绘制统计频数，不能保留各栏记录。
+  decision: new_operator
+  decision_reason: 将已加载的单孔标准表整理成按深度对齐、保留来源行的独立绘图数据。
+boundary:
+  operator_vs_tool: Operator 投影内存表。Tool 取表、保存图件。
+  public_value: 将已加载的单孔标准表整理成按深度对齐、保留来源行的独立绘图数据。
+  non_goals: *id001
+compatibility:
+  baseline_snapshot: null
+  goal: new
+  input_output_schema: unknown
+  defaults_and_inference: unknown
+  result_semantics: unknown
+  numeric_behavior: unknown
+  aliasing: unknown
+  errors_determinism_applicability: unknown
+  state: not_applicable
+  dependencies_execution_resources: unknown
+  diff_artifact: ''
+impact:
+  direct_operator_dependencies: []
+  third_party_dependencies: []
+  used_by_tools:
+  - ddprocessing.run_borehole_column
+  migration_required: false
+  migration_plan: ''
+  state_migration: ''
+  rollback_plan: 停止使用候选 Operator。
+verification:
+  capabilities:
+  - numeric
+  - scientific_domain
+  risk_tier: standard
+  tests_run:
+  - tests/test_borehole_column_operator.py
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py
+  evidence:
+  - tests/test_borehole_column_operator.py::test_golden_or_reference_validation
+  - backend/app/ddprocessing/tools/borehole_column/tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+  results:
+  - 基础、数值和边界测试通过
+  - DeerFlow ToolNode 和无框架适配入口均成功生成工件。
+  commands_and_reports:
+  - PYTHONPATH=backend:backend/packages/harness .venv/bin/python -m pytest -q --import-mode=importlib
+    backend/app/ddprocessing
+approval:
+  owner: ddprocessing
+  required_approvers: []
+  received_approvals: []
+  pending:
+  - 独立领域验证、批准快照和 Owner 审批
+open_risks:
+  p0: []
+  p1:
+  - 独立领域复核与首次公共化审批待办。
+  p2: []
+final:
+  result: BLOCKED
+  decision: blocked

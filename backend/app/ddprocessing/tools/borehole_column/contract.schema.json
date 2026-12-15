@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "run_borehole_column request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["hole_id"],
+  "properties": {
+    "hole_id": {"type": "string", "pattern": "\\S"},
+    "dataset_id": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9_-]+$"},
+    "elements": {
+      "type": ["array", "null"],
+      "items": {"type": "string", "pattern": "\\S"},
+      "uniqueItems": true
+    },
+    "output_format": {"enum": ["svg", "json"], "default": "svg"}
+  }
+}

@@ -277,3 +277,24 @@ class YourDomainMiddleware(AgentMiddleware[YourAgentState]):
 | 以上全部 | 完整重模式（本规范） |
 
 > 如果只需要领域中间件但 prompt 和 state 都复用 Harness，仍然需要写一个 agent.py（薄工厂），但只需约 20 行。
+
+## 钻孔接入到 QC 的迁移准备
+
+本阶段在 ddprocessing 内开发和验证可移植的 Tool 入口。现有 Agent 工厂继续使用
+DeerFlow Binding。新框架的对话、上传和确认入口在统一迁移时装配。
+
+| 职责 | 位置 | 层级决策 |
+| --- | --- | --- |
+| 对话意图和领域选择 | Agent 与 Skill | Tool `move_to_skill` |
+| 钻孔文件识别、文档字段提取、标准表构建、规则计算和修复计算 | 复用现有计算并移出 Binding 内的私有解析逻辑 | Operator `reuse` |
+| 上传路径校验、数据集注册、规则运行、结果持久化和确认校验 | Tool Runtime Adapter 与仓储 | Tool `move_to_adapter_or_binding` |
+
+可移植调用由宿主通过 `ToolContext` 注入当前会话专用的业务存储目录、
+上传目录、会话 ID 和可选的当前数据集。各 Tool 的 `adapter.run` 接收上下文。
+宿主从已授权的用户交互事件注入具体确认单 ID，模型提交的 ID 只用于匹配。
+预览绑定当前表的来源版本及内容，提交由仓储执行版本并发校验。
+标记重传由 Tool 返回状态，宿主负责清理当前数据集引用。
+
+验收覆盖 ZK3002 的接入、术语预览和提交、全面质控、单项质控、修复、
+隔离和复检，以及跨会话复用确认、未授权提交和上传路径越界。目标框架真实调用、
+批准基线和人工审批在统一迁移时验证，发布门禁状态为 `BLOCKED`。

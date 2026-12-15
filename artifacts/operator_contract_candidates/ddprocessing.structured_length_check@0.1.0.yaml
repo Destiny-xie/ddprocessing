@@ -1,0 +1,139 @@
+# GENERATED — 由 opcheck 产出，请勿手工编辑（OP-GOV-004）。
+schema_version: 1
+operator_id: ddprocessing.structured_length_check
+version: 0.1.0
+contract:
+  goal: 按孔比较三张标准表的采样最大终深、终孔深、测斜最大终深。
+  non_goals: []
+  applicable_when:
+  - 标准钻孔数据表已加载到内存
+  not_applicable_when: []
+  inputs:
+    type: pandas.DataFrame
+    schema:
+      hole_record:
+      - row_id
+      - hole_id
+      - total_depth
+      survey_record:
+      - row_id
+      - hole_id
+      - to_depth
+      sample_assay:
+      - row_id
+      - hole_id
+      - to_depth
+    required_fields:
+    - hole_record.row_id
+    - hole_record.hole_id
+    - hole_record.total_depth
+    - survey_record.row_id
+    - survey_record.hole_id
+    - survey_record.to_depth
+    - sample_assay.row_id
+    - sample_assay.hole_id
+    - sample_assay.to_depth
+    allowed_fields: []
+    invalid_and_missing_rules:
+    - 仅比较三个有限深度均可确定的孔；其余孔作为覆盖缺口。差值大于 0 报异常，按容差分级。
+    - 缺少必填列返回类型化错误。
+    units: m
+    crs: null
+    time_semantics: null
+  parameters:
+    type: object
+    schema:
+      tolerance_m:
+        type: number
+        minimum: 0
+    defaults:
+      tolerance_m: 0.05
+    inference_rules: []
+  outputs:
+    type: Python tuple
+    schema:
+      issues: list[QualityIssue]
+      comparable: bool
+      uncovered_holes: list[str]
+    result_semantics: 异常列表与未覆盖孔号。异常保留贡献最大值或终孔深的来源行 ID。 返回 comparable 表示存在三值齐全的孔。
+    ordering: 保留稳定孔号/测段顺序
+    comparison: 逐字段
+  aliasing:
+    mutates_inputs: false
+    output_owns_memory: true
+    output_is_view: false
+    shares_memory_with: []
+    in_place_supported: false
+  errors:
+  - type: ContractError
+    error_code: QC_OPERATOR_INPUT_INVALID
+    when: 输入表缺少契约列或容差不是非负有限数值
+  state:
+    mode: stateless_compute
+    state_schema_version: null
+    preconditions: []
+    transition_semantics: ''
+    persistent: false
+    supported_schema_versions: []
+    metadata:
+      required_fields:
+      - operator_id
+      - operator_major_version
+      - state_schema_version
+      - source_or_content_hash
+      model_or_dependency_versions: []
+      rng_metadata: null
+      domain_profile_versions: []
+    trusted_formats: []
+    untrusted_format_policy: reject
+    failure_atomicity: old_state_unchanged
+    state_aliasing: independent
+  reproducibility:
+    level: deterministic_exact
+    scope: 相同输入和参数
+    tolerance: null
+  randomness:
+    mode: deterministic
+    source: none
+    consumes_rng_state: false
+    thread_safe: true
+    cross_device_guarantee: none
+  execution_profile:
+    backend: python
+    dependency_profile: default
+    device: cpu
+    precision: default
+    concurrency: stateless_thread_safe
+    internal_parallelism: none
+    optional_dependencies: []
+    resource_limits: {}
+  dependencies:
+    operators: []
+    third_party:
+    - package: pandas
+      version_range: '>=2,<4'
+      purpose: DataFrame 及列数值转换
+      license: BSD-3-Clause
+      alternative: 以纯 Python 维护表及孔号索引
+    - package: numpy
+      version_range: '>=1.26,<3'
+      purpose: 按列判断有限深度
+      license: BSD-3-Clause
+      alternative: 逐值 math.isfinite
+  capabilities:
+    numeric: true
+    tensor: false
+    stochastic: false
+    supports_gpu: false
+    scientific_domain: true
+    resource_intensive: false
+    in_place: false
+    streaming: false
+    model_based: false
+  domain_profiles: []
+  diagnostics:
+    schema: {}
+public_api:
+  public_symbol: detect_structured_length_inconsistency
+  invocation_protocol: Python typed function
+  result_protocol: Tuple of QualityIssue list and coverage data

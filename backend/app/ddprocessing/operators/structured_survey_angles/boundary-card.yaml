@@ -1,0 +1,47 @@
+schema_version: 1
+candidate_name: ddprocessing.structured_survey_angles
+requested_by: ddprocessing
+calculation_goal: 逐测段检查标准测斜表的有符号倾角和方位角。
+non_goals: []
+applicability:
+- 标准钻孔数据表已加载到内存
+unsupported_cases: []
+inputs_summary: survey_record
+outputs_summary: 逐测段输出角度越界异常与来源行 ID；返回有无可比较值。
+why_not_private_helper: 两个 QC 入口共享并可独立验证。
+why_not_compose_in_tool: 输入是内存表，逐段/逐孔计算在 Operator 层。
+independent_contract_value: 显式表结构、数值约定和异常定位。
+independent_test_value: tests/test_survey_angles.py
+independent_evolution_or_governance_value: 输入列、边界值和输出来源行可以独立比较。
+external_io_required: false
+user_or_session_context_required: false
+workflow_or_business_decision_required: false
+fixed_algorithm_whole: true
+manifest_candidates:
+- operator_ref: operators/quality_rules.py
+  relation: similar
+  decision: exclude
+  reason: 旧公开入口以宽表为输入。
+proposed_classification:
+  visibility: public
+  scope: domain
+  lifecycle_candidate: experimental
+  risk_tier: standard
+state_mode: stateless_compute | state_fit | state_transform | state_update | state_accumulate
+  | state_finalize
+alias_summary: 输入是只读 DataFrame。
+randomness_summary: 确定性
+execution_summary: Python CPU
+owner_candidate: ddprocessing
+decision: new_operator
+operator_dependencies: []
+caller_impact:
+  existing_tools:
+  - run_quality_check
+  - run_single_quality_check
+  migration_required: true
+  migration_summary: 通过共享 QC Core 使用标准输入。
+open_questions: []
+blocking_evidence: []
+required_approvals:
+- 领域 Owner 独立复核与发布审批

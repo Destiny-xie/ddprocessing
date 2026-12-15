@@ -1,0 +1,166 @@
+schema_version: '1.0'
+tool_id: ddprocessing.run_borehole_column
+tool_version: 0.1.0
+result: incomplete
+tests:
+- id: engineering_sheet_layout
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_engineering_sheet_has_print_scale_grouped_columns_and_sourced_footer
+  - tests/test_borehole_column_tool.py::test_geology_display_rows_share_moved_boundaries_and_preserve_source_gaps
+  - ZK3002 使用 MuPDF 检查薄层邻近区域及表尾；集成测试核对主表中全部描述与原始记录相符。
+- id: request_schema
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_schema_and_concurrent_artifacts_match_request
+- id: result_schema
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: normal_input
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: empty_missing_invalid_boundary_input
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_partial_missing_tracks_isolation_and_legacy_flat_sources
+- id: preconditions
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_partial_missing_tracks_isolation_and_legacy_flat_sources
+- id: parameter_provenance
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: executed_parameters
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: operator_input_mapping
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: operator_output_mapping
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: operator_error_to_tool_error
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_partial_missing_tracks_isolation_and_legacy_flat_sources
+- id: public_api_contract
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- id: contract_snapshot
+  status: not_run
+  evidence:
+  - 首次候选，批准快照待形成。
+- id: manifest_generation_consistency
+  status: passed
+  evidence:
+  - scripts/toolcheck.py check：新候选的 Manifest、Contract Candidate、ImplementationFacts
+    均与当前源码一致。
+- id: external_io_failure
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_corrupt_pointer_and_io_failure_return_no_artifact
+- id: external_permission
+  status: not_run
+  evidence:
+  - 仓储写入拒绝有模拟测试；部署工作区授权尚待验证。
+- id: external_timeout
+  status: not_run
+  evidence:
+  - 目标运行时超时行为待验证。
+- id: resource_isolation
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_partial_missing_tracks_isolation_and_legacy_flat_sources
+- id: replay_behavior
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_schema_and_concurrent_artifacts_match_request
+- id: idempotency
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_schema_and_concurrent_artifacts_match_request
+- id: concurrent_conflict
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_schema_and_concurrent_artifacts_match_request
+- id: confirmation_binding
+  status: not_run
+  evidence:
+  - 工件创建不修改标准表，ToolSpec 声明无需确认；通用 mutating 场景仍待复核。
+- id: rollback_or_declared_unsupported
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_corrupt_pointer_and_io_failure_return_no_artifact
+- id: artifact_revision
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: artifact_hash
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: persisted_artifact_verification
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: artifact_lineage
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: persistence_failure_contract
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_corrupt_pointer_and_io_failure_return_no_artifact
+- id: state_round_trip
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: state_version
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: state_conflict
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_real_zk3002_sources_svg_json_and_repair_lineage
+- id: invalid_state
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_partial_missing_tracks_isolation_and_legacy_flat_sources
+- id: independent_domain_validation_evidence
+  status: not_run
+  evidence:
+  - 有程序回归和参照样例，独立领域复核待办。
+- id: business_validity_separate_from_numeric_consistency
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_untrusted_text_is_escaped_and_intervals_have_independent_svg_geometry
+- id: untrusted_instruction_injection
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_untrusted_text_is_escaped_and_intervals_have_independent_svg_geometry
+- id: data_pollution
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_untrusted_text_is_escaped_and_intervals_have_independent_svg_geometry
+- id: network_egress_boundary
+  status: not_run
+  evidence:
+  - SVG 结构验证确认无外部资源链接；真实运行时网络出口治理待验证。
+callers:
+- caller: DeerFlow ToolNode
+  status: passed
+  evidence:
+  - tests/test_borehole_column_tool.py::test_skill_contract_resolves_the_configured_deerflow_tool_and_artifact
+- caller: tianshu-lite 部署入口
+  status: not_run
+  evidence: []
+open_gaps:
+- 审批与批准快照、独立领域复核、部署环境权限/超时/网络出口和通用确认场景待验收。

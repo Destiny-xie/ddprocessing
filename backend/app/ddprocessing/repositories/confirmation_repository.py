@@ -8,7 +8,10 @@
 import json
 import pathlib
 from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 
+from app.ddprocessing.repositories._scope import repository_path
+from app.ddprocessing.repositories._file_lock import FileLock
 from app.ddprocessing.schemas.common import PendingConfirmation
 
 _CONFIRMATIONS_DIR = pathlib.Path(".deer-flow/ddprocessing/confirmations")
@@ -16,7 +19,13 @@ _DEFAULT_TTL_HOURS = 1
 
 
 def _ensure_dir() -> None:
-    _CONFIRMATIONS_DIR.mkdir(parents=True, exist_ok=True)
+    repository_path(_CONFIRMATIONS_DIR).mkdir(parents=True, exist_ok=True)
+
+
+def confirmation_lock(confirmation_id: str) -> FileLock:
+    """Serialize confirmation handling across workers with bounded lock files."""
+    bucket = UUID(confirmation_id).hex[:2]
+    return FileLock(repository_path(_CONFIRMATIONS_DIR, "locks", f"{bucket}.lock"))
 
 
 def save_confirmation(confirmation: PendingConfirmation) -> str:
@@ -24,9 +33,14 @@ def save_confirmation(confirmation: PendingConfirmation) -> str:
     _ensure_dir()
     if confirmation.expires_at is None:
         confirmation.expires_at = confirmation.created_at + timedelta(hours=_DEFAULT_TTL_HOURS)
-    path = _CONFIRMATIONS_DIR / f"{confirmation.confirmation_id}.json"
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(confirmation.model_dump(mode="json"), f, ensure_ascii=False, indent=2)
+    UUID(confirmation.confirmation_id)
+    path = repository_path(_CONFIRMATIONS_DIR, f"{confirmation.confirmation_id}.json")
+    temporary = path.with_suffix(f".{uuid4().hex}.tmp")
+    try:
+        temporary.write_text(json.dumps(confirmation.model_dump(mode="json"), ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
     _cleanup_consumed_files()
     return confirmation.confirmation_id
 
@@ -41,7 +55,7 @@ def _cleanup_consumed_files() -> None:
     过期但未消费的绝不删除——用户可能隔几天回来继续处理。
     """
     cutoff = datetime.now(UTC) - timedelta(days=_CONSUMED_RETENTION_DAYS)
-    for f in _CONFIRMATIONS_DIR.glob("*.json"):
+    for f in repository_path(_CONFIRMATIONS_DIR).glob("*.json"):
         try:
             data = json.loads(f.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError):
@@ -65,7 +79,8 @@ def load_confirmation(confirmation_id: str) -> PendingConfirmation:
         FileNotFoundError: confirmation_id 不存在
         ValueError: confirmation_id 已过期
     """
-    path = _CONFIRMATIONS_DIR / f"{confirmation_id}.json"
+    UUID(confirmation_id)
+    path = repository_path(_CONFIRMATIONS_DIR, f"{confirmation_id}.json")
     if not path.exists():
         raise FileNotFoundError(f"confirmation_id 不存在: {confirmation_id}")
     with open(path, encoding="utf-8") as f:
@@ -89,7 +104,7 @@ def find_pending_confirmation(action_type: str) -> PendingConfirmation | None:
     _ensure_dir()
     candidates = []
     now = datetime.now(UTC)
-    for f in _CONFIRMATIONS_DIR.glob("*.json"):
+    for f in repository_path(_CONFIRMATIONS_DIR).glob("*.json"):
         try:
             data = json.loads(f.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError):

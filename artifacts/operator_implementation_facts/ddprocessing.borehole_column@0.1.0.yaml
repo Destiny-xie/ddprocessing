@@ -1,0 +1,92 @@
+# GENERATED — 由 opcheck 产出，请勿手工编辑（OP-GOV-004）。
+schema_version: 1
+operator_id: ddprocessing.borehole_column
+version: 0.1.0
+implementation:
+  source_files:
+  - backend/app/ddprocessing/operators/borehole_column/__init__.py
+  - backend/app/ddprocessing/operators/borehole_column/operator.py
+  source_hashes:
+  - path: backend/app/ddprocessing/operators/borehole_column/__init__.py
+    sha256: a10d20f4cfb3226d73ef77bd38fac6e8bf3b5a4b248009e73c6adfbeca783246
+  - path: backend/app/ddprocessing/operators/borehole_column/operator.py
+    sha256: 736d4d852881dc0d5b8f955e92fe8f6be849281a2144601013395193e8f4ada8
+  imports:
+  - app.ddprocessing.schemas.borehole_column
+  - app.ddprocessing.schemas.structured_tables
+  - collections
+  - collections.abc
+  - heapq
+  - math
+  - operator
+  - pandas
+  discovered_callables:
+  - name: ContractError
+    kind: class
+    args: []
+    lineno: 41
+    path: backend/app/ddprocessing/operators/borehole_column/operator.py
+  - name: _text
+    kind: function
+    args:
+    - value
+    lineno: 50
+    path: backend/app/ddprocessing/operators/borehole_column/operator.py
+  - name: _number
+    kind: function
+    args:
+    - value
+    lineno: 56
+    path: backend/app/ddprocessing/operators/borehole_column/operator.py
+  - name: _fields
+    kind: function
+    args:
+    - record
+    - names
+    lineno: 64
+    path: backend/app/ddprocessing/operators/borehole_column/operator.py
+  - name: _hole_rows
+    kind: function
+    args:
+    - table
+    - name
+    - hole_id
+    - columns
+    lineno: 71
+    path: backend/app/ddprocessing/operators/borehole_column/operator.py
+  - name: _collar
+    kind: function
+    args:
+    - table
+    - hole_id
+    lineno: 79
+    path: backend/app/ddprocessing/operators/borehole_column/operator.py
+  - name: _track
+    kind: function
+    args:
+    - table
+    - name
+    - row_model
+    - collar
+    - elements
+    - diagnostics
+    lineno: 94
+    path: backend/app/ddprocessing/operators/borehole_column/operator.py
+  - name: build_borehole_column
+    kind: function
+    args:
+    - tables
+    - hole_id
+    - elements
+    lineno: 165
+    path: backend/app/ddprocessing/operators/borehole_column/operator.py
+  declared_public_symbol: build_borehole_column
+  public_symbol_found: true
+  public_symbol_locations:
+  - backend/app/ddprocessing/operators/borehole_column/operator.py:165
+  adapter: null
+  import_path: null
+derived_capabilities:
+- numeric
+- scientific_domain
+operator_calls: []

@@ -1,0 +1,23 @@
+schema_version: '1.2'
+tool_id: ddprocessing.run_quality_repair
+version: 2.0.0
+visibility: public
+scope: domain
+domain: geological-data-processing
+lifecycle: experimental
+risk_tier: medium
+owner: ddprocessing
+approval:
+  status: pending
+  approved_by: null
+  approved_at: null
+exposure:
+  agent_direct: false
+  skill_allowed: true
+  workflow_allowed: true
+  api_allowed: false
+  ui_action_allowed: false
+replaced_by: null
+deprecated_since: null
+metadata:
+  decision: new_major_version

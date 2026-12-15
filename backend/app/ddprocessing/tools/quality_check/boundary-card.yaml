@@ -1,0 +1,35 @@
+schema_version: '1.2'
+status: candidate
+business_goal: 执行全部钻孔质控规则并保存分级报告
+non_goals: []
+business_object: 已登记数据集中的孔口、测斜、分层与采样化验表
+trigger: 数据接入就绪并调用 QC
+preconditions:
+- 显式 dataset_id 或 Agent state 中的 active_dataset_id 指向已登记结构化数据集。
+postconditions:
+- 按需读取独立标准表，返回各规则状态和输入表 revision/hash。
+- 至少一条规则执行后生成独立 QC JSON 报告，并保留有效异常计数及分级摘要。
+inputs_summary: 显式数据集 ID 或会话数据集引用，选择规则按参数声明。
+result_summary: 保留原有异常字段和成功结果键，附加 status、dataset_id、rule_status；无有效结果时返回 blocked/failed，计数为空。
+  report_id 与报告产物 revision/hash 由持久化层产生。
+side_effect_summary: 保存独立质控报告
+operator_dependencies:
+- ddprocessing.structured_survey_angles
+- ddprocessing.structured_length_check
+layering_rationale:
+  why_not_operator: 加载标准表与报告写入涉及 I/O。
+  why_not_skill: 规则执行是固定业务目标。
+  why_not_workflow: 单次同步执行。
+  why_not_adapter_or_binding: 业务规则路由由 Core 持有。
+  why_not_existing_tool: 复用现有入口并变更输入契约。
+search_evidence:
+  main_candidates:
+  - name: 现有 QC 入口和检测算子
+    source: feature_manifest.yaml
+    reason: 复用规则和 Agent 调用入口。
+  lifecycle_relations: []
+  callers_checked:
+  - tools/__init__.py, DDProcessing Agent 配置解析
+final_decision: new_major_version
+blockers:
+- 批准快照、完整 Runtime 回归及领域独立确认待补齐。

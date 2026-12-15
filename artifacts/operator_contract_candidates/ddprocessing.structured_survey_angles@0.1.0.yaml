@@ -1,0 +1,123 @@
+# GENERATED — 由 opcheck 产出，请勿手工编辑（OP-GOV-004）。
+schema_version: 1
+operator_id: ddprocessing.structured_survey_angles
+version: 0.1.0
+contract:
+  goal: 逐测段检查标准测斜表的有符号倾角和方位角。
+  non_goals: []
+  applicable_when:
+  - 标准钻孔数据表已加载到内存
+  not_applicable_when: []
+  inputs:
+    type: pandas.DataFrame
+    schema:
+      survey_record:
+      - row_id
+      - hole_id
+      - from_depth
+      - to_depth
+      - inclination
+      - azimuth
+    required_fields:
+    - survey_record.row_id
+    - survey_record.hole_id
+    - survey_record.from_depth
+    - survey_record.to_depth
+    - survey_record.inclination
+    - survey_record.azimuth
+    allowed_fields: []
+    invalid_and_missing_rules:
+    - 倾角以水平面为基准，有效范围 [-90, 90]；方位角范围 [0, 360)。缺失或非数值角度保留为不可比较。
+    - 缺少必填列返回类型化错误。
+    units: °（角度）、m（区间端点）
+    crs: null
+    time_semantics: null
+  parameters:
+    type: object
+    schema:
+      type: object
+      maxProperties: 0
+    defaults: {}
+    inference_rules: []
+  outputs:
+    type: Python tuple
+    schema:
+      issues: list[QualityIssue]
+      comparable: bool
+    result_semantics: 逐测段输出角度越界异常与来源行 ID；返回有无可比较值。
+    ordering: 保留稳定孔号/测段顺序
+    comparison: 逐字段
+  aliasing:
+    mutates_inputs: false
+    output_owns_memory: true
+    output_is_view: false
+    shares_memory_with: []
+    in_place_supported: false
+  errors:
+  - type: ContractError
+    error_code: QC_OPERATOR_INPUT_INVALID
+    when: 输入表缺少契约列
+  state:
+    mode: stateless_compute
+    state_schema_version: null
+    preconditions: []
+    transition_semantics: ''
+    persistent: false
+    supported_schema_versions: []
+    metadata:
+      required_fields:
+      - operator_id
+      - operator_major_version
+      - state_schema_version
+      - source_or_content_hash
+      model_or_dependency_versions: []
+      rng_metadata: null
+      domain_profile_versions: []
+    trusted_formats: []
+    untrusted_format_policy: reject
+    failure_atomicity: old_state_unchanged
+    state_aliasing: independent
+  reproducibility:
+    level: deterministic_exact
+    scope: 相同输入和参数
+    tolerance: null
+  randomness:
+    mode: deterministic
+    source: none
+    consumes_rng_state: false
+    thread_safe: true
+    cross_device_guarantee: none
+  execution_profile:
+    backend: python
+    dependency_profile: default
+    device: cpu
+    precision: default
+    concurrency: stateless_thread_safe
+    internal_parallelism: none
+    optional_dependencies: []
+    resource_limits: {}
+  dependencies:
+    operators: []
+    third_party:
+    - package: pandas
+      version_range: '>=2,<4'
+      purpose: DataFrame 及列数值转换
+      license: BSD-3-Clause
+      alternative: 以纯 Python 维护表及孔号索引
+  capabilities:
+    numeric: true
+    tensor: false
+    stochastic: false
+    supports_gpu: false
+    scientific_domain: true
+    resource_intensive: false
+    in_place: false
+    streaming: false
+    model_based: false
+  domain_profiles: []
+  diagnostics:
+    schema: {}
+public_api:
+  public_symbol: detect_structured_survey_angles
+  invocation_protocol: Python typed function
+  result_protocol: Tuple of QualityIssue list and coverage data

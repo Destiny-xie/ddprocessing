@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "run_quality_repair request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action"
+  ],
+  "properties": {
+    "action": {
+      "enum": [
+        "patch",
+        "quarantine",
+        "reupload"
+      ]
+    },
+    "dataset_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "table_name": {
+      "enum": [
+        "hole_record",
+        "survey_record",
+        "geology_interval",
+        "sample_assay",
+        "hole_structure",
+        "geological_event",
+        null
+      ]
+    },
+    "confirmation_id": {
+      "type": "string"
+    },
+    "row_ids": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "skip_issue_ids": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "override_fixes": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "after_value"
+        ],
+        "properties": {
+          "repair_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hole_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from_depth": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "to_depth": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "after_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^[+]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$"
+              }
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "reason": {
+      "type": "string"
+    }
+  }
+}

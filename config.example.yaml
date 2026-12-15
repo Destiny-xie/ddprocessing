@@ -366,6 +366,8 @@ tool_groups:
   - name: file:read
   - name: file:write
   - name: bash
+  # Opt in from the DDProcessing Agent's tool_groups.
+  # - name: ddprocessing
 
 # ============================================================================
 # Tools Configuration
@@ -373,6 +375,11 @@ tool_groups:
 # Configure available tools for the agent to use
 
 tools:
+  # DDProcessing single-hole engineering chart. Enable the borehole-column Skill and this Tool together.
+  # - name: run_borehole_column
+  #   group: ddprocessing
+  #   use: app.ddprocessing.tools.borehole_column.binding:run_borehole_column
+
   # Web search tool (uses DuckDuckGo, no API key required)
   - name: web_search
     group: web

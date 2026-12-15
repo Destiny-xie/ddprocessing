@@ -1,0 +1,35 @@
+# GENERATED — 由 opcheck 产出，请勿手工编辑（OP-GOV-004）。
+schema_version: 1
+operator_id: ddprocessing.structured_survey_angles
+version: 0.1.0
+implementation:
+  source_files:
+  - backend/app/ddprocessing/operators/structured_survey_angles/__init__.py
+  - backend/app/ddprocessing/operators/structured_survey_angles/operator.py
+  source_hashes:
+  - path: backend/app/ddprocessing/operators/structured_survey_angles/__init__.py
+    sha256: 4661e8d4a0c886c479f957d64a46536b561f746ff2a04cac5f219988f33011a2
+  - path: backend/app/ddprocessing/operators/structured_survey_angles/operator.py
+    sha256: 32b9bf89619928e67e7feef1b5ed629247d4d74a6fe97d641c4d1655034e6e77
+  imports:
+  - app.ddprocessing.operators.quality_rules
+  - app.ddprocessing.schemas.quality
+  - operator
+  - pandas
+  discovered_callables:
+  - name: detect_structured_survey_angles
+    kind: function
+    args:
+    - survey_record
+    lineno: 11
+    path: backend/app/ddprocessing/operators/structured_survey_angles/operator.py
+  declared_public_symbol: detect_structured_survey_angles
+  public_symbol_found: true
+  public_symbol_locations:
+  - backend/app/ddprocessing/operators/structured_survey_angles/operator.py:11
+  adapter: null
+  import_path: null
+derived_capabilities:
+- numeric
+- scientific_domain
+operator_calls: []

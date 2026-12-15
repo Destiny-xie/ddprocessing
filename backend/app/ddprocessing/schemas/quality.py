@@ -14,6 +14,7 @@
 
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -99,6 +100,9 @@ class QualityIssue(BaseModel):
     注意：即使 machine_fixable=True，也必须先经过 preview_auto_fix_tool → 用户确认 →
     再调用 apply_auto_fix_tool 的流程，不会不经确认就直接修改数据。"""
 
+    source_rows: dict[str, list[str]] = Field(default_factory=dict)
+    """标准表名及该异常关联的行 ID。"""
+
     @model_validator(mode="after")
     def validate_depth_for_segment_issue(self) -> "QualityIssue":
         """段级异常（非孔级）时 from_depth 和 to_depth 必须同时存在。"""
@@ -145,6 +149,27 @@ class QualityCheckRequest(BaseModel):
     """筛选的规则列表，None 表示运行全部规则。"""
 
 
+class QualityTableSource(BaseModel):
+    revision: int | None
+    sha256: str
+
+
+class QualityRuleRun(BaseModel):
+    status: Literal["executed", "skipped_not_applicable", "blocked_missing_table", "failed"]
+    required_tables: tuple[str, ...]
+    sources: dict[str, QualityTableSource] = Field(default_factory=dict)
+    parameters: dict[str, float] = Field(default_factory=dict)
+    uncovered_holes: list[str] = Field(default_factory=list)
+    message: str | None = None
+    error_code: str | None = None
+
+
+class QualityReportArtifact(BaseModel):
+    report_id: str
+    revision: Literal[1] = 1
+    sha256: str
+
+
 class QualityReport(BaseModel):
     """质控检测报告，汇总全部异常和分类统计。"""
 
@@ -157,6 +182,8 @@ class QualityReport(BaseModel):
     summary: QualityIssueSummary
     """分类统计摘要。"""
 
+    status: Literal["completed", "partial"] = "completed"
+    rule_status: dict[str, QualityRuleRun] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     """报告生成时间。"""
 

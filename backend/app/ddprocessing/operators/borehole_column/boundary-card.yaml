@@ -1,0 +1,46 @@
+schema_version: 1
+candidate_name: ddprocessing.borehole_column
+requested_by: ddprocessing
+calculation_goal: 将已加载的单孔标准表整理成按深度对齐、保留来源行的独立绘图数据。
+non_goals:
+- 聚合或补造样品、修复深度区间、渲染图件或读写文件。
+applicability:
+- 标准表已加载进内存
+unsupported_cases:
+- 未登记或仅宽表的数据由 Tool 拒绝。
+inputs_summary: 按孔选择五张标准表，已加载到内存。
+outputs_summary: 带来源行的独立深度栏与缺项诊断。
+why_not_private_helper: 结构化展示和独立出图共用一个需要独立验证的纯计算契约。
+why_not_compose_in_tool: 已有统计矩阵无法保留逐区间业务语义；新纯计算无需业务 I/O。
+independent_contract_value: 跨层样品、空档与来源行保持可追溯。
+independent_test_value: tests/test_borehole_column_operator.py
+independent_evolution_or_governance_value: 输入字段、区间验证和输出数据结构可独立演化。
+external_io_required: false
+user_or_session_context_required: false
+workflow_or_business_decision_required: false
+fixed_algorithm_whole: true
+manifest_candidates:
+- operator_ref: operators/charting.py
+  relation: similar
+  decision: exclude
+  reason: 频数统计矩阵丢失各来源区间。
+proposed_classification:
+  visibility: public
+  scope: domain
+  lifecycle_candidate: experimental
+  risk_tier: standard
+state_mode: stateless_compute
+alias_summary: 输入是只读 DataFrame。
+randomness_summary: 确定性
+execution_summary: Python CPU
+owner_candidate: ddprocessing
+decision: new_operator
+operator_dependencies: []
+caller_impact:
+  existing_tools: []
+  migration_required: false
+  migration_summary: 新增柱状图 Tool 消费。
+open_questions: []
+blocking_evidence: []
+required_approvals:
+- 领域 Owner 独立复核与发布审批

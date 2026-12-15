@@ -1,0 +1,139 @@
+schema_version: '1.2'
+tool_id: ddprocessing.run_quality_check
+business_goal: 执行全部钻孔质控规则并保存分级报告
+non_goals: []
+business_object: 已登记数据集中的孔口、测斜、分层与采样化验表
+when_to_use:
+- 结构化钻孔数据接入完成，需要执行选定规则或全面质控。
+when_not_to_use:
+- 输入只有旧宽表，或需要写入修复结果。
+known_failure_scenarios:
+- 数据集未登记、规则所需表缺失、指针损坏、必填字段缺失或没有可比较记录。
+preconditions:
+- 显式 dataset_id 或 Agent state 中的 active_dataset_id 指向已登记结构化数据集。
+postconditions:
+- 按需读取独立标准表，返回各规则状态和输入表 revision/hash。
+- 至少一条规则执行后生成独立 QC JSON 报告，并保留有效异常计数及分级摘要。
+invariants:
+- 可移植入口通过宿主注入工作区、会话和可选的当前数据集引用。
+- 表有 revision 指针时读取并校验 latest；历史平铺表按同名 CSV 只读加载。
+- 缺少数据集、表或必填列时不会读取旧宽表或 fixture。表为空或三表无可比较孔时标记不适用。
+- 未执行的规则仅出现在 rule_status，结果计数只覆盖已执行规则。
+- 样长、岩心长和起止深度顺序使用 sample_assay；重叠和间隙使用 geology_interval；坐标使用 hole_record；角度使用 survey_record；三表孔长按孔比较三表。
+- 区间问题和孔级问题通过 source_rows 保留可定位行。表级修复完成前需要人工处置。
+result_semantics: 保留原有异常字段和成功结果键，附加 status、dataset_id、rule_status；无有效结果时返回 blocked/failed，计数为空。
+  report_id 与报告产物 revision/hash 由持久化层产生。
+operator_dependencies:
+- operator_id: ddprocessing.structured_survey_angles
+  version_range: '>=0.1.0,<1.0.0'
+  purpose: 逐测段校验倾角和方位角。
+  required: true
+  input_mapping:
+    tables: 按同名标准表传入
+  output_mapping:
+    issues: 质控异常
+    coverage: 适用性与覆盖范围
+  error_mapping:
+    ContractError: QC_RULE_EXECUTION_FAILED
+- operator_id: ddprocessing.structured_length_check
+  version_range: '>=0.1.0,<1.0.0'
+  purpose: 按孔比较采样、孔口和测斜各自的深度。
+  required: true
+  input_mapping:
+    tables: 按同名标准表传入
+  output_mapping:
+    issues: 质控异常
+    coverage: 适用性与覆盖范围
+  error_mapping:
+    ContractError: QC_RULE_EXECUTION_FAILED
+quality_semantics:
+  mode: informational
+  description: 有效结果中的异常分级与规则执行覆盖独立。
+  thresholds: {}
+applicability:
+  mode: static
+  conditions:
+  - 需要检查的记录位于已登记结构化表。
+execution_contract:
+  status_query: false
+  cancellation: unsupported
+  recovery: none
+  persistence: none
+capabilities:
+  dynamic_assessment: false
+  external_io: true
+  mutating: true
+  artifact_producing: true
+  quality_gated: false
+  explicit_state_handle: true
+  execution_mode: inline
+  cancelable: false
+  retryable: false
+  scientific_domain: true
+  resource_intensive: false
+  security_sensitive: false
+  untrusted_external_content: true
+  streaming: false
+projection_sources:
+  summary: optional
+  parameters: optional
+  visualization: none
+  evidence: optional
+  actions: none
+x_extensions:
+  rule_status:
+  - executed
+  - skipped_not_applicable
+  - blocked_missing_table
+  - failed
+  read_policy: 各表单次读取固定在本次执行观测到的 revision/hash，尚无跨表 Bundle Version。
+resource_access:
+  reads:
+  - resource: 已登记数据集 meta.json、所需表的 revision 指针及 CSV，或初始结构化表 CSV
+  remote_reads: []
+artifact_contract:
+  candidate_types:
+  - quality_report
+  requires_revision: true
+  requires_hash: true
+  requires_lineage: true
+side_effects:
+  creates:
+  - resource: quality_<id>.json，仅至少一条规则已执行时
+  updates: []
+  deletes: []
+  publishes: []
+  sends: []
+  remote_mutations: []
+state_contract:
+  schema_version: '1.0'
+  reference_types:
+  - state_ref
+  compatibility_rules:
+  - 显式参数优先，会话仅读取 active_dataset_id，工具不写会话状态。
+permissions:
+  required: false
+  scopes: []
+confirmation:
+  mode: not_required
+  binding_fields: []
+replay_safety:
+  mode: unsafe
+  constraints:
+  - 每次执行生成独立报告。
+idempotency:
+  mode: not_supported
+  duplicate_behavior: 重复执行生成新的报告 ID。
+  key_scope: null
+rollback:
+  mode: unsupported
+  description: 报告为独立保留的结果文件。
+trust_profile:
+  mode: untrusted_external_content
+  controls:
+  - 只按注册 ID 和固定表名读取 CSV。列值经结构验证和数值解析后参与计算。
+  - 不执行表格中的内容，不发起远程 I/O。
+scientific_validation:
+  required_evidence:
+  - 手算对照、真实样例和领域 Owner 的角度约定与来源复核。
+  independence_requirement: 领域验证由独立于实现的 Owner 完成。

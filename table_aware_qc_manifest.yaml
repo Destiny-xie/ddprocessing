@@ -1,0 +1,21 @@
+schema_version: '1.0'
+feature:
+  id: table_aware_qc
+  name: 结构化钻孔质量检查
+  program: docs/ARCHITECTURE_PROGRAM_DATASET_BUNDLE.md
+  goal: 让全面 QC 与单项 QC 从各自所需的标准表读取数据，并提供规则覆盖与来源证据。
+  tools:
+  - backend/app/ddprocessing/tools/quality_check/tool.spec.yaml
+  - backend/app/ddprocessing/tools/single_quality_check/tool.spec.yaml
+  - backend/app/ddprocessing/tools/quality_repair/tool.spec.yaml
+  operators:
+  - backend/app/ddprocessing/operators/structured_length_check/operator.spec.yaml
+  - backend/app/ddprocessing/operators/structured_survey_angles/operator.spec.yaml
+  verification:
+    integration: backend/app/ddprocessing/tools/quality_check/tests/test_binding.py
+    repair_integration: backend/app/ddprocessing/tools/quality_repair/tests/test_structured_repair.py
+    result: BLOCKED
+    pending:
+    - 实际 Agent Runtime 回归和场景检查
+    - 领域 Owner 确认测斜角约定并审核候选契约
+    - 批准快照及兼容性审批

@@ -1,0 +1,18 @@
+schema_version: '1.0'
+operator_id: ddprocessing.structured_survey_angles
+governance:
+  visibility: public
+  scope: domain
+  lifecycle: experimental
+  risk_tier: standard
+owner:
+  team: ddprocessing
+approval:
+  status: pending
+  approved_by: null
+  approved_at: null
+deprecation:
+  deprecated_since: null
+  replaced_by: null
+notes:
+- 候选算子，待领域及 Owner 审批。

@@ -1,0 +1,44 @@
+schema_version: '1.2'
+status: candidate
+business_goal: 预览并确认标准钻孔表的一次修复或行隔离，支持标记重传。
+non_goals: []
+business_object: 已登记数据集中具有稳定 row_id 的标准表。
+trigger: 结构化 QC 后修复或隔离。
+preconditions:
+- patch 或 quarantine 使用已登记数据集；确认后使用预览返回的确认单。
+postconditions:
+- 应用提交生成对应标准表的新不可变 revision；隔离行作为独立有血缘数据集持久化。
+inputs_summary: 单数据集、单表、行 ID 或预览确认单。
+result_summary: 返回 LangGraph Command。preview 返回可审查行和动作，apply 返回表版本与隔离数据集引用，错误返回结构化状态。
+side_effect_summary: 确认后提交单表新 revision，并保留拆分出的隔离行。
+operator_dependencies:
+- compute_sample_length
+- fix_sample_length
+- fix_depth_overlap
+- close_depth_gap
+- split_dataframe
+layering_rationale:
+  why_not_operator: 加载标准表与报告写入涉及 I/O。
+  why_not_skill: 规则执行是固定业务目标。
+  why_not_workflow: 单次同步执行。
+  why_not_adapter_or_binding: 业务规则路由由 Core 持有。
+  why_not_existing_tool: 复用现有入口并变更输入契约。
+search_evidence:
+  main_candidates:
+  - name: run_quality_repair
+    source: feature_manifest.yaml
+    reason: 沿用动作、预览确认和公开名称。
+  - name: table revision repository
+    source: dataset_repository.py
+    reason: 复用读取和版本提交协议。
+  - name: existing repair and split operators
+    source: operators/repair.py; operators/split_dataframe.py
+    reason: 复用纯计算与拆分。
+  lifecycle_relations: []
+  callers_checked:
+  - tools/__init__.py
+  - feature_manifest.yaml
+  - DDProcessing Agent runtime
+final_decision: new_major_version
+blockers:
+- 实际部署调用方、批准快照和 Owner 审批待复核。
